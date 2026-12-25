@@ -62,7 +62,8 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   d.querySelector(".tm-filter").click();
   assert.equal(filterApplied.length, 1);
   assert.ok(term.match({ messageId: "m2" }, tasks[0].id)); assert.ok(!term.match({ messageId: "zz" }, tasks[0].id));
-  d.querySelector(".tm-banner").click(); assert.equal(filterApplied, null);
+  assert.ok(!d.querySelector(".tm-wide").hidden);
+  d.querySelector(".tm-banner").click(); assert.equal(filterApplied, null); assert.ok(d.querySelector(".tm-wide").hidden);
   assert.equal(column.textCallback({ messageId: "m1" }), "Sujet m1");
   const [state, prio] = d.querySelectorAll(".tm-field menulist");
   pick(prio, "10"); assert.equal(tasks[0].priority, 10);

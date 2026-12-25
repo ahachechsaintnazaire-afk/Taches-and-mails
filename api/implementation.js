@@ -291,7 +291,7 @@ return Store;
     })();
     // </store>
     // <css>
-    const CSS = "/* L'arbre prend la place libre : le panneau reste en bas et la barre suit la souris. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }\n#tm-pane { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: 0.95em; }\n#tm-pane .tm-head { display: flex; gap: 4px; align-items: center; padding: 2px 6px; }\n#tm-pane .tm-head input[type=\"text\"] { flex: 1; min-width: 0; }\n#tm-pane .tm-head, #tm-pane .tm-banner { flex: none; }\n#tm-pane .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 4px 8px; }\n#tm-pane .tm-task { border-inline-start: 4px solid; border-radius: 4px; margin: 3px 0; padding: 2px 4px; }\n#tm-pane .p1 { border-color: #e0393e; }\n#tm-pane .p2 { border-color: #e8930c; }\n#tm-pane .p3 { border-color: #2f9e57; }\n#tm-pane .tm-row { display: flex; align-items: center; gap: 4px; }\n#tm-pane .tm-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-pane .done .tm-title { text-decoration: line-through; opacity: 0.6; }\n#tm-pane .tm-btn { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 3px; min-width: 0; margin: 0; }\n#tm-pane .tm-mail { display: flex; gap: 4px; padding-inline-start: 18px; cursor: pointer; }\n#tm-pane .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-pane .tm-mail:hover span { text-decoration: underline; }\n#tm-pane .tm-due { width: 8.5em; font-size: 0.85em; }\n#tm-pane .late { color: #e0393e; }\n#tm-pane .tm-drop { outline: 2px dashed #2f6fd6; outline-offset: -2px; }\n#tm-pane .tm-empty { padding: 8px; opacity: 0.7; }\n#tm-pane .tm-meta menulist { min-width: 0; margin: 1px 0; font-size: 0.85em; }\n#tm-pane .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-pane .tm-desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 0.9em; }\n#tm-pane .tm-folder { font-size: 0.85em; opacity: 0.8; }\n#tm-pane .tm-filter.on, #tm-pane .tm-banner { background: #2f6fd6; color: white; border-radius: 4px; }\n#tm-pane .tm-banner { margin: 2px 6px; border: 0; cursor: pointer; }\n#tm-pane .tm-banner[hidden] { display: none; }\n#tm-pane .tm-line { cursor: pointer; }\n#tm-pane .tm-task { border: 0; padding: 1px 2px; margin: 0; }\n#tm-pane .tm-task.open { background: color-mix(in srgb, currentColor 8%, transparent); margin: 3px 0; padding: 3px 4px; }\n#tm-pane .tm-line:hover { background: color-mix(in srgb, #2f6fd6 25%, transparent); }\n#tm-pane .tm-line .tm-filter { min-width: 2.4em; }\n#tm-pane .tm-badge { min-width: 1.6em; text-align: center; color: white; font-weight: bold; border-radius: 2px; }\n#tm-pane .tm-state { width: 4.5em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; font-size: 0.9em; }\n#tm-pane .tm-date { font-size: 0.85em; }\n#tm-pane .soon { color: #e8930c; font-weight: bold; }\n#tm-pane .late { font-weight: bold; }\n#tm-pane .tm-field > span:first-child { width: 6.5em; flex: none; opacity: 0.8; }\n#tm-pane .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-pane .tm-search { flex: none; height: auto; margin: 2px 6px; }\n";
+    const CSS = "/* L'arbre prend la place libre : le panneau reste en bas et la barre suit la souris. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }\n#tm-pane { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: 0.95em; }\n#tm-pane .tm-head { display: flex; gap: 4px; align-items: center; padding: 2px 6px; }\n#tm-pane .tm-head input[type=\"text\"] { flex: 1; min-width: 0; }\n#tm-pane .tm-head, #tm-pane .tm-banner { flex: none; }\n#tm-pane .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 4px 8px; }\n#tm-pane .tm-task { border-inline-start: 4px solid; border-radius: 4px; margin: 3px 0; padding: 2px 4px; }\n#tm-pane .p1 { border-color: #e0393e; }\n#tm-pane .p2 { border-color: #e8930c; }\n#tm-pane .p3 { border-color: #2f9e57; }\n#tm-pane .tm-row { display: flex; align-items: center; gap: 4px; }\n#tm-pane .tm-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-pane .done .tm-title { text-decoration: line-through; opacity: 0.6; }\n#tm-pane .tm-btn { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 3px; min-width: 0; margin: 0; }\n#tm-pane .tm-mail { display: flex; gap: 4px; padding-inline-start: 18px; cursor: pointer; }\n#tm-pane .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-pane .tm-mail:hover span { text-decoration: underline; }\n#tm-pane .tm-due { width: 8.5em; font-size: 0.85em; }\n#tm-pane .late { color: #e0393e; }\n#tm-pane .tm-drop { outline: 2px dashed #2f6fd6; outline-offset: -2px; }\n#tm-pane .tm-empty { padding: 8px; opacity: 0.7; }\n#tm-pane .tm-meta menulist { min-width: 0; margin: 1px 0; font-size: 0.85em; }\n#tm-pane .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-pane .tm-desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 0.9em; }\n#tm-pane .tm-folder { font-size: 0.85em; opacity: 0.8; }\n#tm-pane .tm-filter.on, #tm-pane .tm-banner { background: #2f6fd6; color: white; border-radius: 4px; }\n#tm-pane .tm-banner { margin: 2px 6px; border: 0; cursor: pointer; }\n#tm-pane .tm-banner[hidden], #tm-pane .tm-wide[hidden] { display: none; }\n#tm-pane .tm-wide { flex: none; margin: 0 6px 2px; text-align: start; }\n#tm-pane .tm-line { cursor: pointer; }\n#tm-pane .tm-task { border: 0; padding: 1px 2px; margin: 0; }\n#tm-pane .tm-task.open { background: color-mix(in srgb, currentColor 8%, transparent); margin: 3px 0; padding: 3px 4px; }\n#tm-pane .tm-line:hover { background: color-mix(in srgb, #2f6fd6 25%, transparent); }\n#tm-pane .tm-line .tm-filter { min-width: 2.4em; }\n#tm-pane .tm-badge { min-width: 1.6em; text-align: center; color: white; font-weight: bold; border-radius: 2px; }\n#tm-pane .tm-state { width: 4.5em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; font-size: 0.9em; }\n#tm-pane .tm-date { font-size: 0.85em; }\n#tm-pane .soon { color: #e8930c; font-weight: bold; }\n#tm-pane .late { font-weight: bold; }\n#tm-pane .tm-field > span:first-child { width: 6.5em; flex: none; opacity: 0.8; }\n#tm-pane .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-pane .tm-search { flex: none; height: auto; margin: 2px 6px; }\n";
     // </css>
     const COLUMN = "tachesMails";
     const termId = `tachesmails#link-${Date.now()}`;
@@ -348,6 +348,152 @@ return Store;
       const mfn = MailServices.mfn;
       mfn.addListener(mfnListener,
         mfn.msgsMoveCopyCompleted | mfn.folderRenamed | mfn.folderMoveCopyCompleted);
+    }
+
+    // Identifiants des mails auxquels celui-ci répond (en-tête « References »).
+    const references = hdr => Array.from({ length: hdr.numReferences }, (_, i) => hdr.getStringReference(i));
+
+    // Dossiers où chercher : le dossier affiché d'abord, les archives (doublons possibles) en dernier.
+    function searchedFolders(current) {
+      const { Trash, Junk, Drafts, Templates, Queue, Virtual, Archive } = Ci.nsMsgFolderFlags;
+      const rank = f => (f === current ? 0 : f.isSpecialFolder(Archive, true) ? 2 : 1);
+      return MailServices.accounts.allServers
+        .filter(server => !["nntp", "rss", "im"].includes(server.type))
+        .flatMap(server => [...server.rootFolder.descendants])
+        .filter(f => !f.isSpecialFolder(Trash | Junk, true) && !f.getFlag(Virtual) &&
+          !f.getFlag(Drafts) && !f.getFlag(Templates) && !f.getFlag(Queue))
+        .sort((a, b) => rank(a) - rank(b));
+    }
+
+    // Tous les mails des conversations d'une tâche, y compris dans les autres dossiers.
+    async function findConversations(win, task, current, view) {
+      const ids = new Set(task.mails.map(m => m.mid));
+      const folders = searchedFolders(current);
+      const open = folder => {
+        try {
+          return folder.msgDatabase;
+        } catch {
+          return null; // dossier jamais ouvert, sans index
+        }
+      };
+      const wasOpen = new Set(folders.filter(f => f.databaseOpen));
+      const pause = () => new Promise(resolve => win.setTimeout(resolve, 0));
+      // 1. Compléter les identifiants à partir des mails liés, où qu'ils soient rangés.
+      const missing = new Set(ids);
+      for (const folder of folders) {
+        if (!missing.size || view.stopped) {
+          break;
+        }
+        const db = open(folder);
+        for (const mid of db ? [...missing] : []) {
+          const hdr = db.getMsgHdrForMessageID(mid);
+          if (hdr) {
+            missing.delete(mid);
+            references(hdr).forEach(r => ids.add(r));
+            // Thunderbird regroupe aussi des mails sans en-tête « References ».
+            const thread = db.getThreadContainingMsgHdr(hdr);
+            for (let i = 0; i < (thread?.numChildren || 0); i++) {
+              ids.add(thread.getChildHdrAt(i).messageId);
+            }
+          }
+        }
+        await pause();
+      }
+      // 2. Parcourir les dossiers par petits lots, pour ne pas figer Thunderbird.
+      const found = new Map();
+      for (const folder of folders) {
+        const db = view.stopped ? null : open(folder);
+        if (!db) {
+          continue;
+        }
+        let used = false;
+        let start = Date.now();
+        for (const hdr of db.enumerateMessages()) {
+          if (!found.has(hdr.messageId) && !(hdr.flags & Ci.nsMsgMessageFlags.IMAPDeleted) &&
+              (ids.has(hdr.messageId) || references(hdr).some(r => ids.has(r)))) {
+            found.set(hdr.messageId, hdr);
+            used = true;
+          }
+          if (Date.now() - start > 30) {
+            await pause();
+            if (view.stopped) {
+              break;
+            }
+            start = Date.now();
+          }
+        }
+        if (!used && !wasOpen.has(folder)) {
+          folder.msgDatabase = null; // libère la mémoire
+        }
+      }
+      return [...found.values()];
+    }
+
+    // Vue « synthétique » de Thunderbird : une liste de mails venant de plusieurs dossiers.
+    function conversationView(win, task, current) {
+      const shown = visible => ({ visible });
+      return {
+        defaultSort: [[Ci.nsMsgViewSortType.byDate, Ci.nsMsgViewSortOrder.ascending]],
+        customColumns: [],
+        found: null,
+        stopped: false,
+        search(listener, whenDone) {
+          this.stopped = false;
+          this.listener = listener;
+          this.whenDone = whenDone;
+          listener.onNewSearch();
+          (this.found ? Promise.resolve(this.found) : findConversations(win, task, current, this))
+            .catch(error => {
+              console.error("Tâches et mails : conversations", error);
+              return [];
+            })
+            .then(found => {
+              if (this.listener !== listener) {
+                return;
+              }
+              this.found = found;
+              found.forEach(hdr => listener.onSearchHit(hdr, hdr.folder));
+              this.finish();
+            });
+        },
+        finish() {
+          const { listener, whenDone } = this;
+          this.listener = this.whenDone = null;
+          listener?.onSearchDone(0);
+          whenDone?.();
+        },
+        abortSearch() {
+          this.stopped = true;
+          this.finish();
+        },
+        getMsgHdrForMessageID(mid) {
+          return this.found?.find(hdr => hdr.messageId === mid) || null;
+        },
+        getPersistedSetting: () => ({ threadCol: shown(true), flaggedCol: shown(true), subjectCol: shown(true),
+          senderCol: shown(true), recipientCol: shown(true), dateCol: shown(true), locationCol: shown(true) }),
+        setPersistedSetting() {},
+      };
+    }
+
+    function openConversations(win) {
+      const task = tasks.find(t => t.id === win.tmFilter);
+      const tabmail = win.browsingContext.topChromeWindow.gTabmail;
+      if (!task) {
+        return;
+      }
+      closeConversations(tabmail, task.id);
+      const tab = tabmail.openTab("mail3PaneTab", { folderPaneVisible: false,
+        syntheticView: conversationView(win, task, win.gFolder), title: `Conversations : ${task.title}` });
+      tab.tmTask = task.id;
+    }
+
+    // Ferme l'onglet déjà ouvert pour cette tâche, ou tous sans identifiant.
+    function closeConversations(tabmail, id) {
+      for (const tab of [...(tabmail?.tabInfo || [])]) {
+        if (tab.tmTask && (!id || tab.tmTask === id)) {
+          tabmail.closeTab(tab);
+        }
+      }
     }
 
     function applyFilter(win) {
@@ -489,6 +635,7 @@ return Store;
       const filtered = tasks.find(t => t.id === win.tmFilter);
       banner.hidden = !filtered;
       banner.textContent = filtered ? `Mails de « ${filtered.title} » — tout afficher ✕` : "";
+      doc.querySelector("#tm-pane .tm-wide").hidden = !filtered?.mails.length;
 
       const visible = Store.sort(
         Store.filter(tasks, settings, { view, state: stateFilter, folder, mids, text: search, today: today() }), settings);
@@ -620,6 +767,10 @@ return Store;
       const views = make(doc, "div", { className: "tm-head tm-views" });
       const banner = make(doc, "button", { className: "tm-banner", hidden: true,
         onclick: () => toggleFilter(win, win.tmFilter) });
+      const wide = make(doc, "button", { className: "tm-btn tm-wide", hidden: true,
+        textContent: "💬 Élargir aux conversations",
+        title: "Ouvre un onglet avec tous les mails des mêmes conversations, réponses envoyées comprises",
+        onclick: () => openConversations(win) });
       const list = make(doc, "div", { className: "tm-list" });
       // Déposer dans le vide ou sur la barre du haut crée une nouvelle tâche.
       dropZone(head, mails => add({ mails }));
@@ -630,7 +781,7 @@ return Store;
           search = e.target.value;
           panes.forEach(render);
         } });
-      pane.append(head, views, filterText, banner, list);
+      pane.append(head, views, filterText, banner, wide, list);
       // Le panneau suit le dossier et la sélection ; le filtre reste actif d'un dossier à l'autre.
       win.addEventListener("folderURIChanged", () => win.setTimeout(() => {
         if (win.tmFilter) {
@@ -699,6 +850,9 @@ return Store;
         win.document.getElementById("tm-style")?.remove();
       }
       panes.clear();
+      for (const main of Services.wm.getEnumerator("mail:3pane")) {
+        closeConversations(main.gTabmail);
+      }
     };
 
     return {

@@ -27,7 +27,8 @@
 #tm-pane .tm-folder { font-size: 0.85em; opacity: 0.8; }
 #tm-pane .tm-filter.on, #tm-pane .tm-banner { background: #2f6fd6; color: white; border-radius: 4px; }
 #tm-pane .tm-banner { margin: 2px 6px; border: 0; cursor: pointer; }
-#tm-pane .tm-banner[hidden] { display: none; }
+#tm-pane .tm-banner[hidden], #tm-pane .tm-wide[hidden] { display: none; }
+#tm-pane .tm-wide { flex: none; margin: 0 6px 2px; text-align: start; }
 #tm-pane .tm-line { cursor: pointer; }
 #tm-pane .tm-task { border: 0; padding: 1px 2px; margin: 0; }
 #tm-pane .tm-task.open { background: color-mix(in srgb, currentColor 8%, transparent); margin: 3px 0; padding: 3px 4px; }
