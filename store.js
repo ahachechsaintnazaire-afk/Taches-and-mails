@@ -31,6 +31,21 @@ var Store = {
     return s;
   },
 
+  scope(value) {
+    return ["linked", "thread", "person"].includes(value) ? value : "linked";
+  },
+
+  color(value) {
+    return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : "#64748b";
+  },
+
+  // Correspondants : seulement les expéditeurs/destinataires directs, hors identités propres.
+  contacts(from, to, own) {
+    const external = addresses => addresses.map(a => a.trim().toLowerCase()).filter(a => a && !own.has(a));
+    const senders = external(from);
+    return [...new Set(senders.length ? senders : external(to))];
+  },
+
   isClosed(task, s) {
     return !!s.states.find(x => x.id === task.state)?.closed;
   },
@@ -97,7 +112,7 @@ var Store = {
       const title = (a.title || a.mails?.[0]?.subject || "").trim() || "Nouvelle tâche";
       const t = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, title, desc: "",
         priority: s.prioDefault, state: s.defaultState, due: "", folder: a.folder || "",
-        open: false, mails: [], created: new Date(now).toLocaleDateString("sv-SE"), completed: "" };
+        scope: "linked", color: "#64748b", colorMails: false, open: false, mails: [], created: new Date(now).toLocaleDateString("sv-SE"), completed: "" };
       link(t, a.mails);
       list.push(t);
     } else if (a.type === "moved") {
@@ -132,6 +147,9 @@ var Store = {
           task[key] = a[key];
         }
       }
+      if ("scope" in a) task.scope = this.scope(a.scope);
+      if ("color" in a) task.color = this.color(a.color);
+      if ("colorMails" in a) task.colorMails = a.colorMails === true;
       // La date de réalisation et l'état « terminé » vont ensemble.
       if ("completed" in a) {
         task.completed = a.completed;
