@@ -2,7 +2,7 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.2.2 : testée uniquement dans une page simulée, pas encore dans Thunderbird.
+> Version 1.2.3 : testée uniquement dans une page simulée, pas encore dans Thunderbird.
 
 ## Installation
 
