@@ -45,7 +45,7 @@ async function transfer(id) {
         mail.date = new Date(found.date).toLocaleString("fr-FR");
         mail.text = await mailText(found.id);
         const raw = await browser.messages.getRaw(found.id, { data_format: "File" });
-        const name = `${attachments.length + 1} ${link.subject}`.replace(/[\\/:*?"<>|\r\n]+/g, " ").slice(0, 80);
+        const name = `${attachments.length + 1} ${link.subject}`.replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").slice(0, 80);
         attachments.push({ file: new File([raw], `${name}.eml`, { type: "message/rfc822" }) });
         mail.missing = false;
       }
