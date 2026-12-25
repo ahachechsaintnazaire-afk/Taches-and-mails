@@ -25,6 +25,10 @@ Le module demande un accès complet : il utilise une API « Experiment » pour a
 
 Les données restent dans le profil Thunderbird local. Désinstaller le module les efface : pensez à exporter.
 
+## Wiki
+
+Le [mode d'emploi complet](wiki/README.md) explique l'installation, l'utilisation, les réglages et le stockage des données.
+
 ## Développement
 
     npm install

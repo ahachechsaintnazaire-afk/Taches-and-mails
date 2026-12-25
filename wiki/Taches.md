@@ -1,0 +1,58 @@
+# Gérer ses tâches
+
+[Retour à l'accueil](README.md)
+
+## Créer une tâche
+
+- **Depuis un mail** : glissez-le dans une zone vide du panneau. L'objet du mail devient le titre.
+- **Sans mail** : tapez un titre dans « Nouvelle tâche », puis appuyez sur Entrée.
+
+La tâche est rattachée au dossier affiché à ce moment-là.
+
+## Lire la liste
+
+Chaque ligne montre, de gauche à droite : le nombre de mails liés (✉), la priorité, l'état, le titre et l'échéance.
+
+- La couleur de la priorité va du bleu (peu urgent) au rouge (très urgent).
+- Une échéance dans les 7 jours est en orange, une échéance dépassée est en rouge.
+- Les tâches les plus urgentes sont en haut, les tâches terminées en bas.
+
+## Modifier une tâche
+
+Cliquez sur la ligne pour ouvrir la fiche, et cliquez de nouveau pour la refermer. Les modifications sont enregistrées toutes seules.
+
+<img src="images/fiche-tache.png" alt="La fiche d'une tâche ouverte" width="237">
+
+- **État** : choisir un état terminé, comme « fait », remplit la date de réalisation. À l'inverse, saisir une date de réalisation termine la tâche.
+- **Ranger ici** : rattache la tâche au dossier affiché. Le bouton n'apparaît que si la tâche est dans un autre dossier.
+- **✕** à côté d'un mail : retire le lien. Le mail n'est pas supprimé.
+- **Supprimer la tâche** : une confirmation est demandée. Les mails restent en place.
+
+Vous pouvez aussi glisser une tâche sur une autre. Elle se place juste avant et prend sa priorité.
+
+## Choisir les tâches affichées
+
+Deux menus et un champ de recherche se trouvent en haut du panneau.
+
+| Premier menu | Tâches affichées |
+| --- | --- |
+| Tous les dossiers | Toutes |
+| Ce dossier | Celles du dossier affiché |
+| Dossier et sous-dossiers | Celles du dossier affiché et de ses sous-dossiers |
+| Mail sélectionné | Celles liées au mail sélectionné |
+| Urgentes | Celles à forte priorité (7 et plus avec les réglages d'origine), en retard ou à échéance dans les 7 jours |
+
+Le second menu filtre par état. « En cours » masque les tâches terminées.
+
+« Filtrer les tâches » cherche dans les titres, les descriptifs et les objets des mails liés.
+
+## Tâches et dossiers
+
+- Si vous renommez ou déplacez un dossier dans Thunderbird, ses tâches suivent.
+- Si vous déplacez ensemble tous les mails liés à une tâche, la tâche suit aussi. Si vous n'en déplacez qu'une partie, elle reste où elle est.
+- Mettre des mails à la corbeille ne déplace pas la tâche.
+
+## Le panneau
+
+- **⊟** referme toutes les fiches.
+- La barre au-dessus du panneau se glisse pour changer sa hauteur.
