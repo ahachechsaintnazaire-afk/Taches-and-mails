@@ -1,9 +1,35 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Sauvegarde des tâches</title></head>
-<body style="font: message-box; padding: 1em">
-<h3>Sauvegarde des tâches</h3>
-<p><button id="export">Exporter (fichier JSON)</button></p>
-<p>Restaurer une sauvegarde (remplace la liste actuelle) : <input type="file" id="import" accept=".json"></p>
-<p id="status"></p>
+<html lang="fr"><head><meta charset="utf-8"><title>Réglages Tâches et mails</title>
+<style>
+body { font: message-box; padding: 1em; max-width: 44em }
+textarea, .wide { width: 100%; box-sizing: border-box }
+input[type=number] { width: 5em }
+label { display: block; margin: .4em 0 }
+</style></head>
+<body>
+<h3>États</h3>
+<div id="states"></div>
+<p><button id="addState">Ajouter un état</button></p>
+<label>État d'une nouvelle tâche <select id="defaultState"></select></label>
+
+<h3>Priorités</h3>
+<p>de <input type="number" id="prioMin"> à <input type="number" id="prioMax">, par défaut <input type="number" id="prioDefault"></p>
+<label><input type="checkbox" id="highFirst"> Le plus grand numéro est le plus urgent</label>
+
+<h3>Rapport</h3>
+<label>Destinataire <input type="email" id="to" class="wide" multiple></label>
+<label>Objet <input type="text" id="subject" class="wide"></label>
+<label>En-tête <textarea id="header" rows="2"></textarea></label>
+<label>Une tâche : {titre} {priorite} {etat} {echeance} {detail} {dossier} {mails}
+<textarea id="line" rows="4"></textarea></label>
+<label>Pied <textarea id="footer" rows="2"></textarea></label>
+<p>États inclus : <span id="reportStates"></span></p>
+
+<p><button id="save"><b>Enregistrer les réglages</b></button> <span id="status"></span></p>
+
+<h3>Sauvegarde</h3>
+<p><button id="export">Exporter tâches et réglages (JSON)</button></p>
+<p>Restaurer (remplace tout) : <input type="file" id="import" accept=".json"></p>
+<script src="store.js"></script>
 <script src="options.js"></script>
 </body></html>

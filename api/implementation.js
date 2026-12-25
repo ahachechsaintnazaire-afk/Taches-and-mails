@@ -9,11 +9,99 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
     const TASK_TYPE = "text/x-tm-task";
     const panes = new Set(); // fenêtres about:3pane équipées
     let tasks = [];
-    let showDone = false;
+    let settings = null;
+    const Store = loadStore();
+    const COLUMN = "tachesMails";
+    const termId = `tachesmails#link-${Date.now()}`;
+    let columns = null;
+    let mfnListener = null;
     let fire = null;
     let timer = null;
 
     const send = action => fire?.async(action);
+    const today = () => new Date().toLocaleDateString("sv-SE");
+    const pref = (name, fallback) => Services.prefs.getStringPref(`extensions.tachesmails.${name}`, fallback);
+    const setPref = (name, value) => Services.prefs.setStringPref(`extensions.tachesmails.${name}`, value);
+
+    // store.js est partagé avec l'arrière-plan.
+    function loadStore() {
+      const scope = { structuredClone: value => JSON.parse(JSON.stringify(value)) };
+      Services.scriptloader.loadSubScript(extension.getURL("store.js") + `?${Date.now()}`, scope);
+      return scope.Store || scope.module?.exports;
+    }
+
+    function addExtras() {
+      // Filtre de la liste des mails : critère de recherche « lié à la tâche X ».
+      MailServices.filters.addCustomTerm({
+        id: termId,
+        name: "Tâches et mails",
+        needsBody: false,
+        getEnabled: () => true,
+        getAvailable: () => true,
+        getAvailableOperators: () => [Ci.nsMsgSearchOp.Is],
+        match: (hdr, taskId) =>
+          !!tasks.find(t => t.id === taskId)?.mails.some(m => m.mid === hdr.messageId),
+      });
+      try {
+        columns = ChromeUtils.importESModule("chrome://messenger/content/ThreadPaneColumns.mjs").ThreadPaneColumns;
+        const titles = hdr => tasks
+          .filter(t => t.mails.some(m => m.mid === hdr.messageId)).map(t => t.title).join(", ");
+        columns.addCustomColumn(COLUMN, { name: "Tâches", sortable: true, textCallback: titles });
+      } catch (error) {
+        console.error("Colonne Tâches indisponible", error);
+      }
+      // Les tâches suivent les mails et les dossiers déplacés ou renommés.
+      const trash = 0x100;
+      mfnListener = {
+        msgsMoveCopyCompleted(isMove, hdrs, dest) {
+          if (!isMove || !hdrs.length || dest.getFlag(trash)) {
+            return;
+          }
+          send({ type: "moved", mids: [...hdrs].map(h => h.messageId),
+            from: hdrs[0].folder.URI, to: dest.URI });
+        },
+        folderRenamed(before, after) {
+          send({ type: "folderMoved", from: before.URI, to: after.URI });
+        },
+        folderMoveCopyCompleted(isMove, source, dest) {
+          const child = isMove && !dest.getFlag(trash) && dest.getChildNamed(source.name);
+          if (child) {
+            send({ type: "folderMoved", from: source.URI, to: child.URI });
+          }
+        },
+      };
+      const mfn = MailServices.mfn;
+      mfn.addListener(mfnListener,
+        mfn.msgsMoveCopyCompleted | mfn.folderRenamed | mfn.folderMoveCopyCompleted);
+    }
+
+    function applyFilter(win) {
+      const wrapper = win.gViewWrapper;
+      const id = win.tmFilter;
+      if (!wrapper?.search) {
+        return;
+      }
+      if (!id) {
+        wrapper.search.userTerms = null;
+        return;
+      }
+      const term = wrapper.search.session.createTerm();
+      term.attrib = Ci.nsMsgSearchAttrib.Custom;
+      const value = term.value;
+      value.attrib = term.attrib;
+      value.str = id;
+      term.value = value;
+      term.customId = termId;
+      term.op = Ci.nsMsgSearchOp.Is;
+      term.booleanAnd = true;
+      wrapper.search.userTerms = [term];
+    }
+
+    function toggleFilter(win, id) {
+      win.tmFilter = win.tmFilter === id ? "" : id;
+      applyFilter(win);
+      render(win);
+    }
 
     function droppedMails(dt) {
       const mails = [];
@@ -73,25 +161,70 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
       return el;
     }
 
+    // Liste déroulante XUL : les <select> HTML ne s'ouvrent pas toujours ici.
+    function menu(doc, items, value, onPick, props = {}) {
+      const list = doc.createXULElement("menulist");
+      const popup = doc.createXULElement("menupopup");
+      for (const [itemValue, label] of items) {
+        const item = doc.createXULElement("menuitem");
+        item.setAttribute("value", itemValue);
+        item.setAttribute("label", label);
+        popup.append(item);
+      }
+      list.append(popup);
+      list.setAttribute("value", value);
+      list.setAttribute("label", items.find(i => String(i[0]) === String(value))?.[1] ?? value);
+      list.setAttribute("native", "true");
+      for (const [key, v] of Object.entries(props)) {
+        list.setAttribute(key, v);
+      }
+      popup.addEventListener("command", e => onPick(e.target.getAttribute("value")));
+      return list;
+    }
+
     function render(win) {
       const doc = win.document;
       const list = doc.querySelector("#tm-pane .tm-list");
-      if (!list) {
+      if (!list || !settings) {
         return;
       }
-      const today = new Date().toLocaleDateString("sv-SE");
-      const visible = tasks
-        .filter(t => showDone || !t.done)
-        .sort((a, b) => a.done - b.done || a.priority - b.priority);
+      const view = pref("view", "all");
+      const stateFilter = pref("state", "open");
+      const folder = win.gFolder?.URI || "";
+      const mids = view === "sel" ? (win.gDBView?.getSelectedMsgHdrs() || []).map(h => h.messageId) : [];
+      const stateItems = settings.states.map(x => [x.id, x.name]);
+      const numbers = [];
+      for (let p = settings.prioMin; p <= settings.prioMax; p++) {
+        numbers.push([String(p), String(p)]);
+      }
+
+      doc.querySelector("#tm-pane .tm-views").replaceChildren(
+        menu(doc, [["all", "Tous les dossiers"], ["folder", "Ce dossier"], ["sub", "Dossier et sous-dossiers"],
+          ["sel", "Mail sélectionné"], ["hot", "Urgentes"]], view,
+          v => { setPref("view", v); panes.forEach(render); }),
+        menu(doc, [["open", "En cours"], ["all", "Tous états"], ...stateItems], stateFilter,
+          v => { setPref("state", v); panes.forEach(render); }));
+
+      const banner = doc.querySelector("#tm-pane .tm-banner");
+      const filtered = tasks.find(t => t.id === win.tmFilter);
+      banner.hidden = !filtered;
+      banner.textContent = filtered ? `Mails de « ${filtered.title} » — tout afficher ✕` : "";
+
+      const visible = Store.sort(
+        Store.filter(tasks, settings, { view, state: stateFilter, folder, mids, today: today() }), settings);
       list.replaceChildren();
       if (!visible.length) {
         list.append(make(doc, "div", { className: "tm-empty",
-          textContent: "Glissez un mail ici pour créer une tâche." }));
+          textContent: "Aucune tâche ici. Glissez un mail pour en créer une." }));
       }
       for (const t of visible) {
         const update = change => send({ type: "update", id: t.id, ...change });
+        const closed = Store.isClosed(t, settings);
+        const rank = (settings.highFirst ? t.priority - settings.prioMin : settings.prioMax - t.priority) /
+          Math.max(1, settings.prioMax - settings.prioMin);
+        const level = rank >= 0.7 ? 1 : rank >= 0.4 ? 2 : 3;
         const title = make(doc, "span", { className: "tm-title", textContent: t.title,
-          title: "Double-clic pour renommer",
+          title: "Clic : déplier. Double-clic : renommer",
           ondblclick: () => {
             const input = make(doc, "input", { type: "text", value: t.title, className: "tm-title" });
             let cancelled = false;
@@ -114,14 +247,12 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
             input.focus();
           } });
         const row = make(doc, "div", { className: "tm-row", draggable: true },
-          make(doc, "input", { type: "checkbox", checked: t.done, title: "Terminée",
-            onchange: e => update({ done: e.target.checked }) }),
           make(doc, "button", { className: "tm-btn", textContent: t.open ? "▾" : "▸",
-            onclick: () => update({ open: !t.open }) }),
+            title: "Déplier", onclick: () => update({ open: !t.open }) }),
           title,
-          make(doc, "span", { textContent: t.mails.length ? `✉${t.mails.length}` : "" }),
-          make(doc, "button", { className: "tm-btn", textContent: `P${t.priority}`,
-            title: "Changer la priorité", onclick: () => update({ priority: (t.priority % 3) + 1 }) }),
+          make(doc, "button", { className: `tm-btn tm-filter${win.tmFilter === t.id ? " on" : ""}`,
+            textContent: `✉${t.mails.length}`, title: "N'afficher que ses mails dans ce dossier",
+            onclick: () => toggleFilter(win, t.id) }),
           make(doc, "button", { className: "tm-btn", textContent: "✕", title: "Supprimer la tâche",
             onclick: () => {
               if (Services.prompt.confirm(win, "Tâches et mails", `Supprimer la tâche « ${t.title} » ?`)) {
@@ -132,11 +263,21 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
           e.dataTransfer.setData(TASK_TYPE, t.id);
           e.dataTransfer.effectAllowed = "move";
         });
-        const box = make(doc, "div", { className: `tm-task p${t.priority}${t.done ? " done" : ""}` }, row);
-        if (t.open) {
-          box.append(make(doc, "input", { type: "date", value: t.due, title: "Échéance",
-            className: `tm-due${t.due && t.due < today && !t.done ? " late" : ""}`,
+        const meta = make(doc, "div", { className: "tm-row tm-meta" },
+          menu(doc, numbers, String(t.priority), v => update({ priority: Number(v) }), { tooltiptext: "Priorité" }),
+          menu(doc, stateItems, t.state, v => update({ state: v }), { tooltiptext: "État" }),
+          make(doc, "input", { type: "date", value: t.due, title: "Échéance",
+            className: `tm-due${t.due && t.due < today() && !closed ? " late" : ""}`,
             onchange: e => update({ due: e.target.value }) }));
+        const box = make(doc, "div", { className: `tm-task p${level}${closed ? " done" : ""}` }, row, meta);
+        if (t.open) {
+          box.append(make(doc, "textarea", { value: t.desc, rows: 2, placeholder: "Descriptif",
+            className: "tm-desc", onchange: e => update({ desc: e.target.value }) }));
+          box.append(make(doc, "div", { className: "tm-row tm-folder" },
+            make(doc, "span", { className: "tm-title", textContent: `📁 ${Store.folderName(t.folder)}` }),
+            make(doc, "button", { className: "tm-btn", textContent: "ranger ici",
+              title: "Rattacher la tâche au dossier affiché", hidden: !folder || folder === t.folder,
+              onclick: () => update({ folder }) })));
           for (const m of t.mails) {
             box.append(make(doc, "div", { className: "tm-mail", title: `${m.author}\n${m.subject}`,
               onclick: () => send({ type: "open", mid: m.mid }) },
@@ -180,25 +321,39 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
         }, { once: true });
       });
 
+      const add = extra => send({ type: "add", folder: win.gFolder?.URI || "", ...extra });
       const input = make(doc, "input", { type: "text", placeholder: "Nouvelle tâche + Entrée" });
       input.addEventListener("keydown", e => {
         if (e.key === "Enter" && input.value.trim()) {
-          send({ type: "add", title: input.value.trim() });
+          add({ title: input.value.trim() });
           input.value = "";
         }
       });
-      const done = make(doc, "input", { type: "checkbox", checked: showDone,
-        onchange: e => {
-          showDone = e.target.checked;
-          panes.forEach(render);
-        } });
       const head = make(doc, "div", { className: "tm-head" }, input,
-        make(doc, "label", { title: "Afficher les tâches terminées" }, done, "✓"));
+        make(doc, "button", { className: "tm-btn tm-report", textContent: "📄", title: "Rapport des tâches",
+          onclick: () => send({ type: "report" }) }),
+        make(doc, "button", { className: "tm-btn", textContent: "⚙", title: "Réglages",
+          onclick: () => send({ type: "settings" }) }));
+      const views = make(doc, "div", { className: "tm-head tm-views" });
+      const banner = make(doc, "button", { className: "tm-banner", hidden: true,
+        onclick: () => toggleFilter(win, win.tmFilter) });
       const list = make(doc, "div", { className: "tm-list" });
       // Déposer dans le vide ou sur la barre du haut crée une nouvelle tâche.
-      dropZone(head, mails => send({ type: "add", mails }));
-      dropZone(list, mails => send({ type: "add", mails }));
-      pane.append(head, list);
+      dropZone(head, mails => add({ mails }));
+      dropZone(list, mails => add({ mails }));
+      pane.append(head, views, banner, list);
+      // Le panneau suit le dossier et la sélection ; le filtre reste actif d'un dossier à l'autre.
+      win.addEventListener("folderURIChanged", () => win.setTimeout(() => {
+        if (win.tmFilter) {
+          applyFilter(win);
+        }
+        render(win);
+      }, 300));
+      win.threadTree?.addEventListener("select", () => {
+        if (pref("view", "all") === "sel") {
+          render(win);
+        }
+      });
       // Les raccourcis clavier de Thunderbird ne doivent pas agir pendant la saisie.
       for (const type of ["keydown", "keypress"]) {
         pane.addEventListener(type, e => e.stopPropagation());
@@ -223,7 +378,15 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
 
     this.cleanup = () => {
       timer?.cancel();
+      if (mfnListener) {
+        MailServices.mfn.removeListener(mfnListener);
+      }
+      columns?.removeCustomColumn(COLUMN);
       for (const win of panes) {
+        if (win.tmFilter) {
+          win.tmFilter = "";
+          applyFilter(win);
+        }
         win.document.getElementById("tm-pane")?.remove();
         win.document.getElementById("tm-split")?.remove();
         win.windowUtils.removeSheetUsingURIString(css, win.windowUtils.AUTHOR_SHEET);
@@ -233,15 +396,23 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
 
     return {
       taskPane: {
-        async show(newTasks) {
+        async show(newTasks, newSettings) {
           // Copie dans ce contexte pour ne pas dépendre de celui de l'arrière-plan.
           tasks = JSON.parse(JSON.stringify(newTasks));
+          settings = JSON.parse(JSON.stringify(newSettings));
           if (!timer) {
+            addExtras();
             timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
             timer.initWithCallback(scan, 1000, Ci.nsITimer.TYPE_REPEATING_SLACK);
           }
           scan();
-          panes.forEach(render);
+          columns?.refreshCustomColumn(COLUMN);
+          for (const win of panes) {
+            if (win.tmFilter) {
+              applyFilter(win);
+            }
+            render(win);
+          }
         },
         onAction: new ExtensionCommon.EventManager({
           context,

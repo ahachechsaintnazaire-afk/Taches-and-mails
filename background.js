@@ -1,38 +1,42 @@
 "use strict";
 let queue = Promise.resolve();
+const today = () => new Date().toLocaleDateString("sv-SE");
 
 async function load() {
-  return (await browser.storage.local.get({ tasks: [] })).tasks;
+  const data = await browser.storage.local.get({ tasks: [], settings: {} });
+  const settings = Store.settings(data.settings);
+  return { settings, tasks: Store.migrate(data.tasks, settings) };
 }
 
-async function openMail(mid) {
-  const page = await browser.messages.query({ headerMessageId: mid });
-  if (page.messages.length) {
-    await browser.messageDisplay.open({ messageId: page.messages[0].id, location: "tab" });
-    return true;
-  }
-  return false;
+async function push() {
+  const { tasks, settings } = await load();
+  await browser.taskPane.show(tasks, settings);
 }
 
 async function handle(action) {
   if (action.type === "open") {
-    if (!(await openMail(action.mid))) {
+    const page = await browser.messages.query({ headerMessageId: action.mid });
+    if (page.messages.length) {
+      await browser.messageDisplay.open({ messageId: page.messages[0].id, location: "tab" });
+    } else {
       console.warn("Mail introuvable (supprimé ?)", action.mid);
     }
-    return;
+  } else if (action.type === "settings") {
+    await browser.runtime.openOptionsPage();
+  } else if (action.type === "report") {
+    const { tasks, settings } = await load();
+    const { subject, body } = Store.report(tasks, settings, today());
+    // Ouvre un brouillon : rien n'est envoyé automatiquement.
+    await browser.compose.beginNew({ to: settings.report.to || [], subject,
+      plainTextBody: body, isPlainText: true });
+  } else {
+    const { tasks, settings } = await load();
+    await browser.storage.local.set({ tasks: Store.apply(tasks, action, settings) });
   }
-  const tasks = Store.apply(await load(), action);
-  await browser.storage.local.set({ tasks });
 }
 
 browser.taskPane.onAction.addListener(action => {
   queue = queue.then(() => handle(action)).catch(console.error);
 });
-
-browser.storage.onChanged.addListener(changes => {
-  if (changes.tasks) {
-    browser.taskPane.show(changes.tasks.newValue || []).catch(console.error);
-  }
-});
-
-load().then(tasks => browser.taskPane.show(tasks)).catch(console.error);
+browser.storage.onChanged.addListener(() => push().catch(console.error));
+push().catch(console.error);

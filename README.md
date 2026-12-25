@@ -2,7 +2,7 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.0.0 : testée uniquement dans une page simulée, pas encore dans Thunderbird.
+> Version 1.1.0 : testée uniquement dans une page simulée, pas encore dans Thunderbird.
 
 ## Installation
 
@@ -15,11 +15,13 @@ Le module demande un accès complet : il utilise une API « Experiment » pour a
 
 - Créer une tâche : saisir un titre puis Entrée, ou glisser un mail dans une zone vide.
 - Lier des mails : les glisser sur une tâche. Un clic ouvre le mail.
-- Priorité : bouton P1/P2/P3. Glisser une tâche sur une autre la place avant.
-- Case à cocher (terminée), échéance, double-clic pour renommer.
-- Export et restauration JSON dans les options du module. Désinstaller le module efface les tâches.
+- Bouton ✉ : n'affiche dans le dossier en cours que les mails de la tâche.
+- Colonne « Tâches » : à activer dans le sélecteur de colonnes (affichage en tableau).
+- Vues : tous les dossiers, ce dossier, sous-dossiers, mail sélectionné, urgentes.
+- États, plage de priorités et modèle de rapport se règlent avec ⚙.
+- Bouton 📄 : prépare un brouillon de rapport, sans l'envoyer.
 
-Les données restent dans le profil Thunderbird local.
+Les données restent dans le profil Thunderbird local. Désinstaller le module les efface : pensez à exporter.
 
 ## Développement
 

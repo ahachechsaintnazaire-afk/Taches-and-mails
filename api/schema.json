@@ -1,11 +1,37 @@
-[{
-  "namespace": "taskPane",
-  "functions": [
-    { "name": "show", "type": "function", "async": true,
-      "parameters": [{ "name": "tasks", "type": "array", "items": { "type": "any" } }] }
-  ],
-  "events": [
-    { "name": "onAction", "type": "function",
-      "parameters": [{ "name": "action", "type": "any" }] }
-  ]
-}]
+[
+  {
+    "namespace": "taskPane",
+    "functions": [
+      {
+        "name": "show",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "tasks",
+            "type": "array",
+            "items": {
+              "type": "any"
+            }
+          },
+          {
+            "name": "settings",
+            "type": "any"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "name": "onAction",
+        "type": "function",
+        "parameters": [
+          {
+            "name": "action",
+            "type": "any"
+          }
+        ]
+      }
+    ]
+  }
+]

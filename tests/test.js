@@ -1,43 +1,72 @@
 const { JSDOM } = require("jsdom"), fs = require("fs"), assert = require("assert");
 const dir = __dirname + "/../";
 const Store = require(dir + "store.js");
-const { window: win } = new JSDOM(`<div id="folderPane"></div>`);
-const d = win.document;
-win.windowUtils = { loadSheetUsingURIString() {}, removeSheetUsingURIString() {}, AUTHOR_SHEET: 2 };
-let timerFn, tasks = [], handler;
+const S = Store.settings();
+
+// Logique
+const old = Store.migrate([{ id: "a", title: "v1", priority: 1, done: true, mails: [] }], S)[0];
+assert.deepEqual([old.priority, old.state], [8, "done"]);
+let l = Store.apply([], { type: "add", title: "T", folder: "imap://x/INBOX/A", mails: [{ mid: "m1", subject: "s" }] }, S);
+assert.equal(Store.apply(l, { type: "moved", mids: ["m1"], from: l[0].folder, to: "imap://x/INBOX/B" }, S)[0].folder, "imap://x/INBOX/B");
+assert.equal(Store.apply(l, { type: "folderMoved", from: "imap://x/INBOX", to: "imap://x/Boite" }, S)[0].folder, "imap://x/Boite/A");
+assert.equal(Store.filter(l, S, { view: "sub", folder: "imap://x/INBOX", today: "2026-12-25" }).length, 1);
+assert.equal(Store.filter(l, S, { view: "hot", today: "2026-12-25" }).length, 0);
+const rep = Store.report(l, S, "2026-12-25");
+assert.match(rep.body, /== A ==\n- \[5\] T \(à faire\)\n {4}mail : s/);
+
+// Panneau, dans une page simulée
+const { window: dom } = new JSDOM(`<div id="folderPane"></div>`);
+const d = dom.document;
+d.createXULElement = t => d.createElement(t);
+let timerFn, term, tasks = [], last, filterApplied = null, column, prefs = {};
+const win = {
+  document: { readyState: "complete", getElementById: id => d.getElementById(id), createElement: t => d.createElement(t),
+    createXULElement: t => d.createElement(t), querySelector: s => d.querySelector(s) },
+  windowUtils: { loadSheetUsingURIString() {}, removeSheetUsingURIString() {} },
+  addEventListener() {}, setTimeout, gFolder: { URI: "imap://x/INBOX" }, gDBView: { getSelectedMsgHdrs: () => [] },
+  gViewWrapper: { search: { session: { createTerm: () => ({ value: {} }) }, set userTerms(v) { filterApplied = v; } } },
+};
 global.Cc = { "@mozilla.org/timer;1": { createInstance: () => ({ initWithCallback: f => (timerFn = f), cancel() {} }) } };
-global.Ci = { nsITimer: {} };
-global.ChromeUtils = { importESModule: () => ({ MailServices: { messageServiceFromURI: () => ({ messageURIToMsgHdr: u => u }) } }) };
+global.Ci = { nsITimer: {}, nsMsgSearchAttrib: {}, nsMsgSearchOp: {} };
+global.ChromeUtils = { importESModule: u => u.includes("Columns")
+  ? { ThreadPaneColumns: { addCustomColumn: (_, p) => (column = p), refreshCustomColumn() {}, removeCustomColumn() {} } }
+  : { MailServices: { filters: { addCustomTerm: t => (term = t) }, mfn: { addListener() {}, removeListener() {} },
+      messageServiceFromURI: () => ({ messageURIToMsgHdr: u => u }) } } };
 global.Services = {
-  prefs: { getIntPref: (_, v) => v, setIntPref() {} }, prompt: { confirm: () => true }, obs: { notifyObservers() {} },
-  wm: { getEnumerator: () => [{ gTabmail: { tabInfo: [{ mode: { name: "mail3PaneTab" }, chromeBrowser: { contentWindow: { document: { readyState: "complete", getElementById: id => d.getElementById(id), createElement: t => d.createElement(t), querySelector: s => d.querySelector(s) }, windowUtils: win.windowUtils, addEventListener() {} } } }] } }] },
+  prefs: { getIntPref: (_, v) => v, setIntPref() {}, getStringPref: (k, v) => prefs[k] ?? v, setStringPref: (k, v) => (prefs[k] = v) },
+  prompt: { confirm: () => true }, obs: { notifyObservers() {} },
+  scriptloader: { loadSubScript: (_, scope) => (scope.Store = Store) },
+  wm: { getEnumerator: () => [{ gTabmail: { tabInfo: [{ mode: { name: "mail3PaneTab" }, chromeBrowser: { contentWindow: win } }] } }] },
 };
 global.ExtensionCommon = { ExtensionAPI: class {}, EventManager: class { constructor(o) { this.o = o; } api() { return { addListener: f => this.o.register({ async: f }) }; } } };
 eval(fs.readFileSync(dir + "api/implementation.js", "utf8") + ";globalThis.taskPane = taskPane;");
 const api = new taskPane().getAPI({ extension: { getURL: p => p, messageManager: { convert: u => ({ headerMessageId: u, subject: "Sujet " + u, author: "a@b" }) } } }).taskPane;
-api.onAction.addListener(a => { handler = a; tasks = Store.apply(tasks, a); api.show(tasks); });
+api.onAction.addListener(a => { last = a; if (!["open", "report", "settings"].includes(a.type)) { tasks = Store.apply(tasks, a, S); api.show(tasks, S); } });
 const drop = (el, data) => {
-  const e = new win.Event("drop", { bubbles: true, cancelable: true });
+  const e = new dom.Event("drop", { bubbles: true, cancelable: true });
   e.dataTransfer = { types: Object.keys(data), mozItemCount: (data["text/x-moz-message"] || []).length,
     mozGetDataAt: (t, i) => data[t][i], getData: t => data[t] || "" };
   el.dispatchEvent(e);
 };
+const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
+  .dispatchEvent(new dom.Event("command", { bubbles: true }));
 (async () => {
-  await api.show([]);
+  await api.show([], S);
   drop(d.querySelector(".tm-list"), { "text/x-moz-message": ["m1"] });
-  assert.equal(tasks.length, 1); assert.equal(tasks[0].title, "Sujet m1");
-  drop(d.querySelector(".tm-task"), { "text/x-moz-message": ["m1", "m2", "m3"] });
-  assert.equal(tasks.length, 1); assert.equal(tasks[0].mails.length, 3);
-  const input = d.querySelector(".tm-head input"); input.value = "Deux";
-  input.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter" }));
-  assert.equal(tasks.length, 2);
-  d.querySelectorAll(".tm-task")[1].querySelector('[title="Changer la priorité"]').click();
-  d.querySelectorAll(".tm-task")[1].querySelector('[title="Changer la priorité"]')?.click();
-  assert.equal(d.querySelector(".tm-title").textContent, "Deux");
-  drop(d.querySelectorAll(".tm-task")[1], { "text/x-tm-task": tasks.find(t => t.title === "Deux").id });
-  d.querySelector(".tm-mail button").click(); assert.equal(handler.type, "unlink");
-  d.querySelector(".tm-row input").click(); assert.equal(d.querySelectorAll(".tm-task").length, 1);
-  d.querySelector('[title="Supprimer la tâche"]').click(); assert.equal(tasks.length, 1);
-  assert.equal(d.querySelectorAll("#tm-pane").length, 1); timerFn(); assert.equal(d.querySelectorAll("#tm-pane").length, 1);
+  drop(d.querySelector(".tm-task"), { "text/x-moz-message": ["m1", "m2"] });
+  assert.equal(tasks[0].mails.length, 2); assert.equal(tasks[0].folder, "imap://x/INBOX");
+  d.querySelector(".tm-filter").click();
+  assert.equal(filterApplied.length, 1);
+  assert.ok(term.match({ messageId: "m2" }, tasks[0].id)); assert.ok(!term.match({ messageId: "zz" }, tasks[0].id));
+  d.querySelector(".tm-banner").click(); assert.equal(filterApplied, null);
+  assert.equal(column.textCallback({ messageId: "m1" }), "Sujet m1");
+  const [prio, state] = d.querySelectorAll(".tm-meta menulist");
+  pick(prio, "10"); assert.equal(tasks[0].priority, 10);
+  pick(state, "done"); assert.equal(tasks[0].state, "done"); assert.equal(d.querySelectorAll(".tm-task").length, 0);
+  pick(d.querySelectorAll(".tm-views menulist")[1], "all"); assert.equal(d.querySelectorAll(".tm-task").length, 1);
+  d.querySelector(".tm-report").click(); assert.equal(last.type, "report");
+  d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
+  d.querySelector('[title="Supprimer la tâche"]').click(); assert.equal(tasks.length, 0);
+  timerFn(); assert.equal(d.querySelectorAll("#tm-pane").length, 1);
   console.log("TOUT OK");
 })().catch(e => { console.error(e); process.exit(1); });
