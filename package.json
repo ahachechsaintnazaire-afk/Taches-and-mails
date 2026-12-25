@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "scripts": { "test": "node tests/test.js", "build": "zip -r taches-mails.xpi manifest.json store.js background.js options.html options.js api icons" },
+  "devDependencies": { "jsdom": "^26" }
+}

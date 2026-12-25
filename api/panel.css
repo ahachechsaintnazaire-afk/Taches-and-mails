@@ -1,0 +1,20 @@
+#tm-split { flex: 0 0 5px; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+#tm-pane { flex: 0 0 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: 0.95em; }
+#tm-pane .tm-head { display: flex; gap: 4px; align-items: center; padding: 2px 6px; }
+#tm-pane .tm-head input[type="text"] { flex: 1; min-width: 0; }
+#tm-pane .tm-list { flex: 1; overflow: auto; padding: 0 4px 8px; }
+#tm-pane .tm-task { border-inline-start: 4px solid; border-radius: 4px; margin: 3px 0; padding: 2px 4px; }
+#tm-pane .p1 { border-color: #e0393e; }
+#tm-pane .p2 { border-color: #e8930c; }
+#tm-pane .p3 { border-color: #2f9e57; }
+#tm-pane .tm-row { display: flex; align-items: center; gap: 4px; }
+#tm-pane .tm-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tm-pane .done .tm-title { text-decoration: line-through; opacity: 0.6; }
+#tm-pane .tm-btn { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 3px; min-width: 0; margin: 0; }
+#tm-pane .tm-mail { display: flex; gap: 4px; padding-inline-start: 18px; cursor: pointer; }
+#tm-pane .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tm-pane .tm-mail:hover span { text-decoration: underline; }
+#tm-pane .tm-due { width: 8.5em; font-size: 0.85em; }
+#tm-pane .late { color: #e0393e; }
+#tm-pane .tm-drop { outline: 2px dashed #2f6fd6; outline-offset: -2px; }
+#tm-pane .tm-empty { padding: 8px; opacity: 0.7; }
