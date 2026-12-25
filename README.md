@@ -2,7 +2,7 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.2.4 : testée uniquement dans une page simulée, pas encore dans Thunderbird.
+> Version 1.3.0 : testée uniquement dans une page simulée, pas encore dans Thunderbird.
 
 ## Installation
 
@@ -20,6 +20,7 @@ Le module demande un accès complet : il utilise une API « Experiment » pour a
 - Vues : tous les dossiers, ce dossier, sous-dossiers, mail sélectionné, urgentes.
 - États, plage de priorités et modèle de rapport se règlent avec ⚙.
 - Bouton 📄 : prépare un brouillon de rapport, sans l'envoyer.
+- « Transférer à un collègue » (détail d'une tâche) : brouillon avec un événement d'agenda (`tache.ics`), le texte et les mails liés en pièces jointes. Les pièces jointes d'origine voyagent avec les mails.
 
 Les données restent dans le profil Thunderbird local. Désinstaller le module les efface : pensez à exporter.
 

@@ -180,6 +180,64 @@ var Store = {
     }
   },
 
+  // Événement d'agenda sur une journée (format iCalendar).
+  ics({ uid, title, description, date, now = new Date() }) {
+    const text = v => String(v).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,")
+      .replace(/\r\n|\r|\n/g, "\\n").replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+    const day = d => d.toISOString().slice(0, 10).replace(/-/g, "");
+    const start = new Date(`${date}T00:00:00Z`);
+    const end = new Date(start.getTime() + 86400000);
+    // La norme limite les lignes à 75 octets : la suite commence par une espace.
+    const fold = line => {
+      let out = "", size = 0;
+      for (const c of line) {
+        const code = c.codePointAt(0);
+        const bytes = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+        if (size + bytes > 75) {
+          out += "\r\n ";
+          size = 1;
+        }
+        out += c;
+        size += bytes;
+      }
+      return out;
+    };
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Taches et mails//FR", "BEGIN:VEVENT",
+      `UID:${text(uid)}@taches-mails`, `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, "")}`,
+      `DTSTART;VALUE=DATE:${day(start)}`, `DTEND;VALUE=DATE:${day(end)}`,
+      `SUMMARY:${text(title)}`, `DESCRIPTION:${text(description)}`, "END:VEVENT", "END:VCALENDAR", ""]
+      .map(fold).join("\r\n");
+  },
+
+  // Transfert d'une tâche à un collègue : objet, texte du mail et événement joint.
+  transfer(task, s, mails, today, now = new Date()) {
+    const fr = d => d.split("-").reverse().join("/");
+    const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const head = [
+      `Tâche : ${task.title}`,
+      `État : ${s.states.find(x => x.id === task.state)?.name || ""}`,
+      `Priorité : ${task.priority}`,
+      task.due ? `Échéance : ${fr(task.due)}` : `Sans échéance (événement placé le ${fr(today)})`,
+    ];
+    if (task.desc) {
+      head.push("", task.desc);
+    }
+    const blocks = mails.map(m => [
+      `--- Mail : ${m.subject}`,
+      m.author ? `De : ${m.author}` : "",
+      m.date ? `Date : ${m.date}` : "",
+      "",
+      m.missing ? "(mail introuvable : ni son texte ni sa pièce jointe ne sont inclus)"
+        : m.text.length > 4000 ? `${m.text.slice(0, 4000)}\n[… suite dans le mail joint]` : m.text,
+    ].filter((line, i) => i === 3 || line).join("\n"));
+    const full = [...head, "", ...blocks.flatMap(b => [b, ""])].join("\n").trim();
+    return {
+      subject: `Tâche : ${task.title}`,
+      body: `<div style="white-space: pre-wrap">${esc(full)}</div>`,
+      ics: this.ics({ uid: task.id, title: task.title, description: full, date: task.due || today, now }),
+    };
+  },
+
   // Rapport HTML : liste imbriquée suivant l'arborescence des dossiers.
   report(tasks, s, today) {
     const r = s.report;
@@ -494,6 +552,9 @@ return Store;
                   send({ type: "unlink", id: t.id, mid: m.mid });
                 } })));
           }
+          box.append(make(doc, "button", { className: "tm-btn tm-transfer", textContent: "✉ Transférer à un collègue",
+            title: "Brouillon avec l'événement d'agenda et les mails liés",
+            onclick: () => send({ type: "transfer", id: t.id }) }));
           box.append(make(doc, "button", { className: "tm-btn tm-delete", textContent: "Supprimer la tâche",
             onclick: () => {
               if (Services.prompt.confirm(win, "Tâches et mails", `Supprimer la tâche « ${t.title} » ?`)) {

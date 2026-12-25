@@ -44,7 +44,7 @@ global.Services = {
 global.ExtensionCommon = { ExtensionAPI: class {}, EventManager: class { constructor(o) { this.o = o; } api() { return { addListener: f => this.o.register({ async: f }) }; } } };
 eval(fs.readFileSync(dir + "api/implementation.js", "utf8") + ";globalThis.taskPane = taskPane;");
 const api = new taskPane().getAPI({ extension: { getURL: p => p, rootURI: { resolve: p => p }, messageManager: { convert: u => ({ headerMessageId: u, subject: "Sujet " + u, author: "a@b" }) } } }).taskPane;
-api.onAction.addListener(a => { last = a; if (!["open", "report", "settings"].includes(a.type)) { tasks = Store.apply(tasks, a, S); api.show(tasks, S); } });
+api.onAction.addListener(a => { last = a; if (!["open", "report", "settings", "transfer"].includes(a.type)) { tasks = Store.apply(tasks, a, S); api.show(tasks, S); } });
 const drop = (el, data) => {
   const e = new dom.Event("drop", { bubbles: true, cancelable: true });
   e.dataTransfer = { types: Object.keys(data), mozItemCount: (data["text/x-moz-message"] || []).length,
@@ -71,6 +71,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   tasks = tasks.map(t => ({ ...t, open: true })); api.show(tasks, S);
   d.querySelector(".tm-collapse").click(); assert.ok(tasks.every(t => !t.open)); assert.equal(d.querySelectorAll(".tm-field").length, 0);
   tasks = tasks.map(t => ({ ...t, open: true })); api.show(tasks, S);
+  d.querySelector(".tm-transfer").click(); assert.equal(last.type, "transfer");
   d.querySelector(".tm-report").click(); assert.equal(last.type, "report");
   d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
   d.querySelector(".tm-delete").click(); assert.equal(tasks.length, 0);
