@@ -10,6 +10,7 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
     const panes = new Set(); // fenêtres about:3pane équipées
     let tasks = [];
     let settings = null;
+    let search = "";
     const Store = loadStore();
     const COLUMN = "tachesMails";
     const termId = `tachesmails#link-${Date.now()}`;
@@ -211,73 +212,64 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
       banner.textContent = filtered ? `Mails de « ${filtered.title} » — tout afficher ✕` : "";
 
       const visible = Store.sort(
-        Store.filter(tasks, settings, { view, state: stateFilter, folder, mids, today: today() }), settings);
+        Store.filter(tasks, settings, { view, state: stateFilter, folder, mids, text: search, today: today() }), settings);
       list.replaceChildren();
       if (!visible.length) {
         list.append(make(doc, "div", { className: "tm-empty",
           textContent: "Aucune tâche ici. Glissez un mail pour en créer une." }));
       }
+      const soon = new Date(Date.parse(today()) + 7 * 864e5).toISOString().slice(0, 10);
+      const fr = d => d.split("-").reverse().join("/");
       for (const t of visible) {
         const update = change => send({ type: "update", id: t.id, ...change });
         const closed = Store.isClosed(t, settings);
         const rank = (settings.highFirst ? t.priority - settings.prioMin : settings.prioMax - t.priority) /
           Math.max(1, settings.prioMax - settings.prioMin);
-        const level = rank >= 0.7 ? 1 : rank >= 0.4 ? 2 : 3;
-        const title = make(doc, "span", { className: "tm-title", textContent: t.title,
-          title: "Clic : déplier. Double-clic : renommer",
-          ondblclick: () => {
-            const input = make(doc, "input", { type: "text", value: t.title, className: "tm-title" });
-            let cancelled = false;
-            input.addEventListener("keydown", e => {
-              if (e.key === "Escape") {
-                cancelled = true;
-                input.blur();
-              } else if (e.key === "Enter") {
-                input.blur();
-              }
-            });
-            input.addEventListener("blur", () => {
-              if (!cancelled && input.value.trim() && input.value !== t.title) {
-                update({ title: input.value.trim() });
-              } else {
-                render(win);
-              }
-            });
-            title.replaceWith(input);
-            input.focus();
-          } });
-        const row = make(doc, "div", { className: "tm-row", draggable: true },
-          make(doc, "button", { className: "tm-btn", textContent: t.open ? "▾" : "▸",
-            title: "Déplier", onclick: () => update({ open: !t.open }) }),
-          title,
+        // Du cyan (peu urgent) au magenta puis au rouge (très urgent).
+        const badge = make(doc, "span", { className: "tm-badge", textContent: String(t.priority) });
+        badge.style.backgroundColor = `hsl(${Math.round(190 + 170 * Math.min(1, Math.max(0, rank)))}, 90%, 45%)`;
+        const sub = view !== "all" && folder && t.folder.startsWith(`${folder}/`);
+        const due = t.due && !closed ? (t.due < today() ? " late" : t.due <= soon ? " soon" : "") : "";
+        const row = make(doc, "div", { className: "tm-row tm-line", draggable: true,
+          title: `${t.title}\n${Store.folderName(t.folder)}`,
+          onclick: () => update({ open: !t.open }) },
           make(doc, "button", { className: `tm-btn tm-filter${win.tmFilter === t.id ? " on" : ""}`,
-            textContent: `✉${t.mails.length}`, title: "N'afficher que ses mails dans ce dossier",
-            onclick: () => toggleFilter(win, t.id) }),
-          make(doc, "button", { className: "tm-btn", textContent: "✕", title: "Supprimer la tâche",
-            onclick: () => {
-              if (Services.prompt.confirm(win, "Tâches et mails", `Supprimer la tâche « ${t.title} » ?`)) {
-                send({ type: "delete", id: t.id });
-              }
-            } }));
+            textContent: t.mails.length ? `✉${t.mails.length}` : "–",
+            title: "N'afficher que ses mails dans ce dossier",
+            onclick: e => {
+              e.stopPropagation();
+              toggleFilter(win, t.id);
+            } }),
+          badge,
+          make(doc, "span", { className: "tm-state",
+            textContent: settings.states.find(x => x.id === t.state)?.name || "" }),
+          make(doc, "span", { className: "tm-title", textContent: `${sub ? "└ " : ""}${t.title}` }),
+          make(doc, "span", { className: `tm-date${due}`, textContent: t.due ? fr(t.due) : "" }));
         row.addEventListener("dragstart", e => {
           e.dataTransfer.setData(TASK_TYPE, t.id);
           e.dataTransfer.effectAllowed = "move";
         });
-        const meta = make(doc, "div", { className: "tm-row tm-meta" },
-          menu(doc, numbers, String(t.priority), v => update({ priority: Number(v) }), { tooltiptext: "Priorité" }),
-          menu(doc, stateItems, t.state, v => update({ state: v }), { tooltiptext: "État" }),
-          make(doc, "input", { type: "date", value: t.due, title: "Échéance",
-            className: `tm-due${t.due && t.due < today() && !closed ? " late" : ""}`,
-            onchange: e => update({ due: e.target.value }) }));
-        const box = make(doc, "div", { className: `tm-task p${level}${closed ? " done" : ""}` }, row, meta);
+        const box = make(doc, "div", { className: `tm-task${closed ? " done" : ""}${t.open ? " open" : ""}` }, row);
         if (t.open) {
-          box.append(make(doc, "textarea", { value: t.desc, rows: 2, placeholder: "Descriptif",
-            className: "tm-desc", onchange: e => update({ desc: e.target.value }) }));
-          box.append(make(doc, "div", { className: "tm-row tm-folder" },
-            make(doc, "span", { className: "tm-title", textContent: `📁 ${Store.folderName(t.folder)}` }),
-            make(doc, "button", { className: "tm-btn", textContent: "ranger ici",
-              title: "Rattacher la tâche au dossier affiché", hidden: !folder || folder === t.folder,
-              onclick: () => update({ folder }) })));
+          const field = (label, control) =>
+            make(doc, "div", { className: "tm-row tm-field" }, make(doc, "span", { textContent: label }), control);
+          box.append(
+            field("Titre", make(doc, "input", { type: "text", value: t.title, className: "tm-name",
+              onchange: e => e.target.value.trim() && update({ title: e.target.value.trim() }) })),
+            make(doc, "textarea", { value: t.desc, rows: 3, placeholder: "Descriptif",
+              className: "tm-desc", onchange: e => update({ desc: e.target.value }) }),
+            field("État", menu(doc, stateItems, t.state, v => update({ state: v }))),
+            field("Priorité", menu(doc, numbers, String(t.priority), v => update({ priority: Number(v) }))),
+            field("Création", make(doc, "span", { textContent: t.created ? fr(t.created) : "–" })),
+            field("Échéance", make(doc, "input", { type: "date", value: t.due,
+              onchange: e => update({ due: e.target.value }) })),
+            field("Réalisation", make(doc, "input", { type: "date", value: t.completed || "",
+              onchange: e => update({ completed: e.target.value }) })),
+            make(doc, "div", { className: "tm-row tm-folder" },
+              make(doc, "span", { className: "tm-title", textContent: `📁 ${Store.folderName(t.folder)}` }),
+              make(doc, "button", { className: "tm-btn", textContent: "ranger ici",
+                title: "Rattacher la tâche au dossier affiché", hidden: !folder || folder === t.folder,
+                onclick: () => update({ folder }) })));
           for (const m of t.mails) {
             box.append(make(doc, "div", { className: "tm-mail", title: `${m.author}\n${m.subject}`,
               onclick: () => send({ type: "open", mid: m.mid }) },
@@ -288,6 +280,12 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
                   send({ type: "unlink", id: t.id, mid: m.mid });
                 } })));
           }
+          box.append(make(doc, "button", { className: "tm-btn tm-delete", textContent: "Supprimer la tâche",
+            onclick: () => {
+              if (Services.prompt.confirm(win, "Tâches et mails", `Supprimer la tâche « ${t.title} » ?`)) {
+                send({ type: "delete", id: t.id });
+              }
+            } }));
         }
         dropZone(box, mails => send({ type: "link", id: t.id, mails }),
           id => send({ type: "move", id, before: t.id }));
@@ -341,7 +339,13 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
       // Déposer dans le vide ou sur la barre du haut crée une nouvelle tâche.
       dropZone(head, mails => add({ mails }));
       dropZone(list, mails => add({ mails }));
-      pane.append(head, views, banner, list);
+      const filterText = make(doc, "input", { type: "search", placeholder: "Filtrer les tâches…",
+        className: "tm-search", value: search,
+        oninput: e => {
+          search = e.target.value;
+          panes.forEach(render);
+        } });
+      pane.append(head, views, filterText, banner, list);
       // Le panneau suit le dossier et la sélection ; le filtre reste actif d'un dossier à l'autre.
       win.addEventListener("folderURIChanged", () => win.setTimeout(() => {
         if (win.tmFilter) {

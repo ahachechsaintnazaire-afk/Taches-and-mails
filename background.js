@@ -27,8 +27,9 @@ async function handle(action) {
     const { tasks, settings } = await load();
     const { subject, body } = Store.report(tasks, settings, today());
     // Ouvre un brouillon : rien n'est envoyé automatiquement.
-    await browser.compose.beginNew({ to: settings.report.to || [], subject,
-      plainTextBody: body, isPlainText: true });
+    const addresses = text => text.split(/[,;]/).map(a => a.trim()).filter(Boolean);
+    await browser.compose.beginNew({ to: addresses(settings.report.to), cc: addresses(settings.report.cc),
+      subject, body, isPlainText: false });
   } else {
     const { tasks, settings } = await load();
     await browser.storage.local.set({ tasks: Store.apply(tasks, action, settings) });

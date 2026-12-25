@@ -18,7 +18,7 @@ function read() {
   }));
   const report = settings.report;
   report.states = [...$("reportStates").querySelectorAll("input:checked")].map(i => i.value);
-  for (const key of ["to", "subject", "header", "line", "footer"]) {
+  for (const key of ["to", "cc", "subject", "header", "line", "footer"]) {
     report[key] = $(key).value;
   }
   settings.defaultState = $("defaultState").value;
@@ -36,6 +36,16 @@ function draw() {
       el("input", { type: "text", value: state.name }), " ",
       el("label", { style: "display:inline" },
         el("input", { type: "checkbox", checked: state.closed }), " terminé "),
+      ...[["▲", -1, "Monter"], ["▼", 1, "Descendre"]].map(([textContent, step, title]) =>
+        el("button", { textContent, title, onclick: () => {
+          read();
+          const from = settings.states.findIndex(x => x.id === state.id);
+          const to = from + step;
+          if (to >= 0 && to < settings.states.length) {
+            settings.states.splice(to, 0, ...settings.states.splice(from, 1));
+            draw();
+          }
+        } })),
       el("button", { textContent: "Retirer", onclick: () => {
         if (settings.states.length > 1) {
           read();
@@ -51,7 +61,7 @@ function draw() {
     ? settings.defaultState : settings.states[0].id;
   $("reportStates").replaceChildren(...settings.states.map(s => el("label", { style: "display:inline" },
     el("input", { type: "checkbox", value: s.id, checked: settings.report.states.includes(s.id) }), ` ${s.name} `)));
-  for (const key of ["to", "subject", "header", "line", "footer"]) {
+  for (const key of ["to", "cc", "subject", "header", "line", "footer"]) {
     $(key).value = settings.report[key];
   }
   for (const key of ["prioMin", "prioMax", "prioDefault"]) {

@@ -8,6 +8,7 @@ label { display: block; margin: .4em 0 }
 </style></head>
 <body>
 <h3>États</h3>
+<p>L'ordre ci-dessous est celui des menus.</p>
 <div id="states"></div>
 <p><button id="addState">Ajouter un état</button></p>
 <label>État d'une nouvelle tâche <select id="defaultState"></select></label>
@@ -17,10 +18,11 @@ label { display: block; margin: .4em 0 }
 <label><input type="checkbox" id="highFirst"> Le plus grand numéro est le plus urgent</label>
 
 <h3>Rapport</h3>
-<label>Destinataire <input type="email" id="to" class="wide" multiple></label>
+<label>Pour (plusieurs adresses séparées par des virgules) <input type="text" id="to" class="wide"></label>
+<label>Copie à <input type="text" id="cc" class="wide"></label>
 <label>Objet <input type="text" id="subject" class="wide"></label>
 <label>En-tête <textarea id="header" rows="2"></textarea></label>
-<label>Une tâche : {titre} {priorite} {etat} {echeance} {detail} {dossier} {mails}
+<label>Une tâche : {titre} {priorite} {etat} {echeance} {creation} {realisation} {detail} {dossier} {mails}
 <textarea id="line" rows="4"></textarea></label>
 <label>Pied <textarea id="footer" rows="2"></textarea></label>
 <p>États inclus : <span id="reportStates"></span></p>

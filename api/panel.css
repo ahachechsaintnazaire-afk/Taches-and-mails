@@ -25,3 +25,16 @@
 #tm-pane .tm-filter.on, #tm-pane .tm-banner { background: #2f6fd6; color: white; border-radius: 4px; }
 #tm-pane .tm-banner { margin: 2px 6px; border: 0; cursor: pointer; }
 #tm-pane .tm-banner[hidden] { display: none; }
+#tm-pane .tm-line { cursor: pointer; }
+#tm-pane .tm-task { border: 0; padding: 1px 2px; margin: 0; }
+#tm-pane .tm-task.open { background: color-mix(in srgb, currentColor 8%, transparent); margin: 3px 0; padding: 3px 4px; }
+#tm-pane .tm-line:hover { background: color-mix(in srgb, #2f6fd6 25%, transparent); }
+#tm-pane .tm-line .tm-filter { min-width: 2.4em; }
+#tm-pane .tm-badge { min-width: 1.6em; text-align: center; color: white; font-weight: bold; border-radius: 2px; }
+#tm-pane .tm-state { width: 4.5em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; font-size: 0.9em; }
+#tm-pane .tm-date { font-size: 0.85em; }
+#tm-pane .soon { color: #e8930c; font-weight: bold; }
+#tm-pane .late { font-weight: bold; }
+#tm-pane .tm-field > span:first-child { width: 6.5em; flex: none; opacity: 0.8; }
+#tm-pane .tm-field > :last-child { flex: 1; min-width: 0; }
+#tm-pane .tm-search { margin: 2px 6px; }

@@ -12,7 +12,11 @@ assert.equal(Store.apply(l, { type: "folderMoved", from: "imap://x/INBOX", to: "
 assert.equal(Store.filter(l, S, { view: "sub", folder: "imap://x/INBOX", today: "2026-12-25" }).length, 1);
 assert.equal(Store.filter(l, S, { view: "hot", today: "2026-12-25" }).length, 0);
 const rep = Store.report(l, S, "2026-12-25");
-assert.match(rep.body, /== A ==\n- \[5\] T \(à faire\)\n {4}mail : s/);
+assert.match(rep.body, /<b>INBOX<\/b><ul><li><b>A<\/b><ul><li>- \[5\] T \(à faire\)<br>mail : s<\/li>/);
+const fini = Store.apply(l, { type: "update", id: l[0].id, completed: "2026-12-25" }, S)[0];
+assert.equal(fini.state, "done");
+assert.equal(Store.apply([fini], { type: "update", id: fini.id, state: "todo" }, S)[0].completed, "");
+assert.equal(Store.filter(l, S, { text: "zzz", today: "2026-12-25" }).length, 0);
 
 // Panneau, dans une page simulée
 const { window: dom } = new JSDOM(`<div id="folderPane"></div>`);
@@ -55,18 +59,19 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   drop(d.querySelector(".tm-list"), { "text/x-moz-message": ["m1"] });
   drop(d.querySelector(".tm-task"), { "text/x-moz-message": ["m1", "m2"] });
   assert.equal(tasks[0].mails.length, 2); assert.equal(tasks[0].folder, "imap://x/INBOX");
+  d.querySelector(".tm-line").click(); assert.ok(tasks[0].open);
   d.querySelector(".tm-filter").click();
   assert.equal(filterApplied.length, 1);
   assert.ok(term.match({ messageId: "m2" }, tasks[0].id)); assert.ok(!term.match({ messageId: "zz" }, tasks[0].id));
   d.querySelector(".tm-banner").click(); assert.equal(filterApplied, null);
   assert.equal(column.textCallback({ messageId: "m1" }), "Sujet m1");
-  const [prio, state] = d.querySelectorAll(".tm-meta menulist");
+  const [state, prio] = d.querySelectorAll(".tm-field menulist");
   pick(prio, "10"); assert.equal(tasks[0].priority, 10);
   pick(state, "done"); assert.equal(tasks[0].state, "done"); assert.equal(d.querySelectorAll(".tm-task").length, 0);
   pick(d.querySelectorAll(".tm-views menulist")[1], "all"); assert.equal(d.querySelectorAll(".tm-task").length, 1);
   d.querySelector(".tm-report").click(); assert.equal(last.type, "report");
   d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
-  d.querySelector('[title="Supprimer la tâche"]').click(); assert.equal(tasks.length, 0);
+  d.querySelector(".tm-delete").click(); assert.equal(tasks.length, 0);
   timerFn(); assert.equal(d.querySelectorAll("#tm-pane").length, 1);
   console.log("TOUT OK");
 })().catch(e => { console.error(e); process.exit(1); });

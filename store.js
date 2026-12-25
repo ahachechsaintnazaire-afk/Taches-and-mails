@@ -16,6 +16,7 @@ var Store = {
     highFirst: true,
     report: {
       to: "",
+      cc: "",
       subject: "Tâches en cours au {date}",
       header: "Point sur les tâches au {date}",
       line: "- [{priorite}] {titre} ({etat}) {echeance}\n{detail}\n{mails}",
@@ -54,11 +55,15 @@ var Store = {
   },
 
   // view : all | folder | sub | sel | hot ; state : open | all | identifiant d'état
-  filter(tasks, s, { view = "all", state = "open", folder = "", mids = [], today }) {
+  filter(tasks, s, { view = "all", state = "open", folder = "", mids = [], text = "", today }) {
     const week = new Date(Date.parse(today) + 7 * 864e5).toISOString().slice(0, 10);
     const span = s.prioMax - s.prioMin;
     return tasks.filter(t => {
       if (state === "open" ? this.isClosed(t, s) : state !== "all" && t.state !== state) {
+        return false;
+      }
+      if (text && !`${t.title} ${t.desc} ${t.mails.map(m => m.subject).join(" ")}`
+        .toLowerCase().includes(text.toLowerCase())) {
         return false;
       }
       if (view === "folder") {
@@ -92,7 +97,7 @@ var Store = {
       const title = (a.title || a.mails?.[0]?.subject || "").trim() || "Nouvelle tâche";
       const t = { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, title, desc: "",
         priority: s.prioDefault, state: s.defaultState, due: "", folder: a.folder || "",
-        open: true, mails: [] };
+        open: false, mails: [], created: new Date(now).toLocaleDateString("sv-SE"), completed: "" };
       link(t, a.mails);
       list.push(t);
     } else if (a.type === "moved") {
@@ -112,16 +117,27 @@ var Store = {
       return list;
     } else if (a.type === "link") {
       link(task, a.mails);
-      task.open = true;
     } else if (a.type === "unlink") {
       task.mails = task.mails.filter(m => m.mid !== a.mid);
     } else if (a.type === "delete") {
       return list.filter(t => t !== task);
     } else if (a.type === "update") {
+      const wasClosed = this.isClosed(task, s);
       for (const key of ["title", "desc", "priority", "state", "due", "open", "folder"]) {
         if (key in a) {
           task[key] = a[key];
         }
+      }
+      // La date de réalisation et l'état « terminé » vont ensemble.
+      if ("completed" in a) {
+        task.completed = a.completed;
+        if (a.completed && !this.isClosed(task, s)) {
+          task.state = s.states.find(x => x.closed)?.id ?? task.state;
+        } else if (!a.completed && this.isClosed(task, s)) {
+          task.state = s.defaultState;
+        }
+      } else if (this.isClosed(task, s) !== wasClosed) {
+        task.completed = wasClosed ? "" : new Date(now).toLocaleDateString("sv-SE");
       }
     } else if (a.type === "move" && a.before !== a.id) {
       const target = list.find(t => t.id === a.before);
@@ -146,28 +162,50 @@ var Store = {
     }
   },
 
+  // Rapport HTML : liste imbriquée suivant l'arborescence des dossiers.
   report(tasks, s, today) {
     const r = s.report;
-    const date = today.split("-").reverse().join("/");
+    const fr = d => (d ? d.split("-").reverse().join("/") : "");
+    const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     const fill = (text, values) =>
       text.replace(/\{(\w+)\}/g, (all, key) => (key in values ? values[key] : all));
-    const chosen = this.sort(tasks.filter(t => r.states.includes(t.state)), s);
-    const groups = [...new Set(chosen.map(t => t.folder))].sort();
-    const blocks = groups.map(folder => {
-      const lines = chosen.filter(t => t.folder === folder).map(t => fill(r.line, {
-        titre: t.title,
-        priorite: t.priority,
-        etat: s.states.find(x => x.id === t.state)?.name || "",
-        echeance: t.due ? `échéance ${t.due.split("-").reverse().join("/")}` : "",
-        detail: t.desc,
-        dossier: this.folderName(folder),
-        mails: t.mails.map(m => `    mail : ${m.subject}`).join("\n"),
-      }).replace(/ +$/gm, "").replace(/\n{2,}/g, "\n").trimEnd());
-      return `== ${this.folderName(folder)} ==\n${lines.join("\n")}`;
-    });
+    const html = text => esc(text).replace(/\n/g, "<br>");
+    const root = { tasks: [], children: new Map() };
+    for (const t of this.sort(tasks.filter(x => r.states.includes(x.state)), s)) {
+      let node = root;
+      // On ignore « imap://compte@serveur » pour ne garder que le chemin des dossiers.
+      const parts = t.folder ? t.folder.split("/").slice(3) : [];
+      for (const part of parts.length ? parts : [""]) {
+        const name = this.folderName(part);
+        if (!node.children.has(name)) {
+          node.children.set(name, { tasks: [], children: new Map() });
+        }
+        node = node.children.get(name);
+      }
+      node.tasks.push(t);
+    }
+    const line = t => fill(r.line, {
+      titre: t.title,
+      priorite: t.priority,
+      etat: s.states.find(x => x.id === t.state)?.name || "",
+      echeance: t.due ? `échéance ${fr(t.due)}` : "",
+      creation: fr(t.created),
+      realisation: fr(t.completed),
+      detail: t.desc,
+      dossier: this.folderName(t.folder),
+      mails: t.mails.map(m => `mail : ${m.subject}`).join("\n"),
+    }).replace(/ +$/gm, "").replace(/\n{2,}/g, "\n").trim();
+    const list = node => {
+      const items = node.tasks.map(t => `<li>${html(line(t))}</li>`);
+      for (const [name, child] of [...node.children].sort((a, b) => a[0].localeCompare(b[0]))) {
+        items.push(`<li><b>${esc(name)}</b>${list(child)}</li>`);
+      }
+      return `<ul>${items.join("")}</ul>`;
+    };
+    const date = fr(today);
     return {
       subject: fill(r.subject, { date }),
-      body: [fill(r.header, { date }), ...blocks, fill(r.footer, { date })].join("\n\n"),
+      body: `<p>${html(fill(r.header, { date }))}</p>${list(root)}<p>${html(fill(r.footer, { date }))}</p>`,
     };
   },
 };
