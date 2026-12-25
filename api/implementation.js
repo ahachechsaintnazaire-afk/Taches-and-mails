@@ -6,7 +6,7 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
     const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
     const extension = context.extension;
     const TASK_TYPE = "text/x-tm-task";
-    // Fenêtres about:3pane équipées, avec leur état : { filter, wide, folder, pressed, pending, listeners }.
+    // Fenêtres about:3pane équipées, avec leur état : { filter, conversation, pressed, pending, listeners }.
     const panes = new Map();
     let tasks = [];
     let settings = null;
@@ -472,55 +472,74 @@ return Store;
       };
     }
 
-    // Remplace la liste du dossier par les conversations, dans le même onglet.
+    const tabmailOf = win => win.browsingContext.topChromeWindow.gTabmail;
+
+    // Affiche les conversations dans un onglet à part, avec les dossiers et les tâches à gauche.
+    // La liste d'origine n'est jamais modifiée : fermer l'onglet suffit pour la retrouver.
     function showConversations(win) {
-      const state = panes.get(win);
-      const task = tasks.find(t => t.id === state.filter);
-      if (!task || !win.gFolder || !win.gViewWrapper) {
+      const task = tasks.find(t => t.id === panes.get(win).filter);
+      if (!task) {
         return;
       }
-      const { primarySortType: type, primarySortOrder: order } = win.gViewWrapper;
-      const byDate = Ci.nsMsgViewSortType.byDate;
+      const tabmail = tabmailOf(win);
+      closeConversations(tabmail);
       const view = conversationView(win, task, win.gFolder);
-      view.defaultSort = [type === byDate ? [type, order] : [byDate, Ci.nsMsgViewSortOrder.descending]];
+      const { byDate } = Ci.nsMsgViewSortType;
+      const wrapper = win.gViewWrapper;
+      view.defaultSort = [[byDate, wrapper?.primarySortType === byDate
+        ? wrapper.primarySortOrder : Ci.nsMsgViewSortOrder.descending]];
       // Mêmes colonnes que le dossier, plus l'emplacement de chaque mail.
       const columns = Object.fromEntries(win.threadPane.columns.map(c =>
         [c.id, { visible: !c.hidden || c.id === "locationCol", ordinal: c.ordinal }]));
       view.getPersistedSetting = () => columns;
-      state.folder = win.gFolder;
-      state.wide = true;
-      win.threadPane.saveSelection();
-      win.messagePane.clearAll();
-      win.gViewWrapper.close();
-      win.gFolder = null; // comme dans les vues « conversation » de Thunderbird
-      win.restoreState({ folderPaneVisible: true, syntheticView: view, title: `Conversations : ${task.title}`,
-        messagePaneVisible: !win.paneLayout.messagePaneSplitter.isCollapsed });
-      win.paneLayout.folderPaneSplitter.isDisabled = false;
-      render(win);
-    }
-
-    // Thunderbird ignore les clics sur les dossiers tant qu'une vue « conversation » est ouverte.
-    function closeConversations(win) {
-      const state = panes.get(win);
-      state.wide = false;
-      win.gViewWrapper?.close();
-      win.gViewWrapper = win.gDBView = win.threadTree.view = null;
-    }
-
-    // Revient au dossier d'origine ; Thunderbird le rouvre comme au premier clic.
-    function leaveConversations(win) {
-      if (panes.get(win).wide) {
-        closeConversations(win);
-        win.folderTree.dispatchEvent(new win.CustomEvent("select"));
+      const tab = tabmail.openTab("mail3PaneTab", { folderPaneVisible: true,
+        syntheticView: view, title: `Conversations : ${task.title}` });
+      tab.tmConversation = { taskId: task.id, origin: win };
+      // Le panneau apparaît dès que l'onglet est chargé, sans attendre le prochain passage.
+      for (const delay of [100, 300, 600]) {
+        win.setTimeout(scan, delay);
       }
     }
 
-    const currentFolder = win => win.gFolder || (panes.get(win)?.wide ? panes.get(win).folder : null);
+    function closeConversations(tabmail) {
+      for (const tab of [...(tabmail?.tabInfo || [])]) {
+        if (tab.tmConversation) {
+          tabmail.closeTab(tab);
+        }
+      }
+    }
+
+    // Thunderbird laisse la liste des dossiers vide dans une vue « conversation » : on la remplit.
+    async function showFolders(win) {
+      await win.hasDOMContentLoaded.promise;
+      win.paneLayout.folderPaneSplitter.isDisabled = false;
+      // folderPane.init() ajoute lui-même cet écouteur : éviter le doublon.
+      MailServices.mailSession.RemoveFolderListener(win.folderListener);
+      await win.folderPane.init();
+    }
+
+    // Quitte l'onglet des conversations et rend la main à l'onglet d'origine.
+    function leaveConversations(win, then) {
+      const { origin } = panes.get(win).conversation;
+      const tabmail = tabmailOf(win);
+      const target = tabmail.tabInfo.find(t => t.chromeBrowser?.contentWindow === origin) || tabmail.tabInfo[0];
+      tabmail.switchToTab(target);
+      if (panes.has(origin)) {
+        then?.(origin);
+      }
+      closeConversations(tabmail);
+    }
+
+    // Dossier de travail : dans l'onglet des conversations, celui de l'onglet d'origine.
+    const currentFolder = win => {
+      const origin = panes.get(win)?.conversation?.origin;
+      return origin ? (panes.has(origin) ? origin.gFolder : null) : win.gFolder;
+    };
 
     function applyFilter(win) {
       const wrapper = win.gViewWrapper;
       const id = panes.get(win).filter;
-      if (!wrapper?.search || panes.get(win).wide) {
+      if (!wrapper?.search || panes.get(win).conversation) {
         return;
       }
       if (!id) {
@@ -541,8 +560,14 @@ return Store;
 
     function toggleFilter(win, id) {
       const state = panes.get(win);
+      if (state.conversation) {
+        leaveConversations(win, origin => {
+          panes.get(origin).filter = "";
+          toggleFilter(origin, id);
+        });
+        return;
+      }
       state.filter = state.filter === id ? "" : id;
-      leaveConversations(win);
       applyFilter(win);
       render(win);
     }
@@ -658,10 +683,11 @@ return Store;
       const banner = doc.querySelector("#tm-panel .tm-banner");
       const filtered = tasks.find(t => t.id === state.filter);
       banner.hidden = !filtered;
-      banner.textContent = filtered ? `${state.wide ? "Conversations" : "Mails"} de « ${filtered.title} » — tout afficher ✕` : "";
+      banner.textContent = filtered
+        ? `${state.conversation ? "Conversations" : "Mails"} de « ${filtered.title} » — tout afficher ✕` : "";
       const wide = doc.querySelector("#tm-panel .tm-wide");
-      wide.hidden = !filtered?.mails.length && !state.wide;
-      wide.textContent = state.wide ? "💬 Revenir aux seuls mails liés" : "💬 Élargir aux conversations";
+      wide.hidden = !filtered?.mails.length && !state.conversation;
+      wide.textContent = state.conversation ? "💬 Revenir aux seuls mails liés" : "💬 Élargir aux conversations";
 
       const visible = Store.sort(
         Store.filter(tasks, settings, { view, state: stateFilter, folder, mids, text: search, today: today() }), settings);
@@ -754,7 +780,7 @@ return Store;
       }
     }
 
-    function inject(win) {
+    function inject(win, conversation = null) {
       const doc = win.document;
       const folderPane = doc.getElementById("folderPane");
       if (!folderPane || panes.has(win)) {
@@ -765,7 +791,7 @@ return Store;
       // mise à jour sans redémarrage, l'ancienne version redessine le panneau de la nouvelle.
       const listeners = new win.AbortController();
       const { signal } = listeners;
-      const state = { filter: "", wide: false, folder: null, pressed: 0, pending: false, listeners };
+      const state = { filter: conversation?.taskId || "", conversation, pressed: 0, pending: false, listeners };
       // La politique de sécurité de cette page autorise les styles en ligne.
       (doc.head || doc.documentElement).append(make(doc, "style", { id: "tm-style", textContent: CSS }));
       const pane = make(doc, "div", { id: "tm-panel" });
@@ -804,10 +830,16 @@ return Store;
           onclick: () => send({ type: "settings" }) }));
       const views = make(doc, "div", { className: "tm-head tm-views" });
       const banner = make(doc, "button", { className: "tm-banner", hidden: true,
-        onclick: () => toggleFilter(win, state.filter) });
+        onclick: () => {
+          if (state.conversation) {
+            leaveConversations(win, origin => panes.get(origin).filter && toggleFilter(origin, panes.get(origin).filter));
+          } else {
+            toggleFilter(win, state.filter);
+          }
+        } });
       const wide = make(doc, "button", { className: "tm-btn tm-wide", hidden: true,
         title: "Tous les mails des mêmes conversations, réponses envoyées et autres dossiers compris",
-        onclick: () => (state.wide ? leaveConversations(win) : showConversations(win)) });
+        onclick: () => (state.conversation ? leaveConversations(win) : showConversations(win)) });
       const list = make(doc, "div", { className: "tm-list" });
       // Déposer dans le vide ou sur la barre du haut crée une nouvelle tâche.
       dropZone(head, mails => add({ mails }));
@@ -829,18 +861,17 @@ return Store;
         }
         render(win);
       }, 300), { signal });
-      // Choisir un dossier quitte l'élargissement, y compris un clic sur le dossier d'origine.
-      win.addEventListener("select", e => {
-        if (state.wide && e.target === win.folderTree) {
-          closeConversations(win);
-        }
-      }, { capture: true, signal });
-      win.folderTree?.addEventListener("click", e => {
-        const row = e.target.closest("li");
-        if (row && row === win.folderTree.selectedRow && !e.target.closest(".twisty")) {
-          leaveConversations(win);
-        }
-      }, { signal });
+      // Thunderbird ignore les clics sur les dossiers dans une vue « conversation » :
+      // on ouvre le dossier choisi dans l'onglet d'origine.
+      if (conversation) {
+        showFolders(win).catch(error => console.error("Tâches et mails : dossiers", error));
+        win.folderTree.addEventListener("click", e => {
+          const uri = e.target.closest("li")?.uri;
+          if (uri && !e.target.closest(".twisty")) {
+            leaveConversations(win, origin => origin.displayFolder(uri));
+          }
+        }, { signal });
+      }
       win.threadTree?.addEventListener("select", () => {
         if (pref("view", "all") === "sel") {
           render(win);
@@ -877,7 +908,7 @@ return Store;
           const win = tab.mode.name === "mail3PaneTab" ? tab.chromeBrowser?.contentWindow : null;
           if (win?.document.readyState === "complete") {
             try {
-              inject(win);
+              inject(win, tab.tmConversation);
             } catch (error) {
               console.error("Tâches et mails : panneau", error);
             }
@@ -903,7 +934,6 @@ return Store;
           removePanel(win.document);
           if (state.filter) {
             state.filter = "";
-            leaveConversations(win);
             applyFilter(win);
           }
         } catch (error) {
@@ -911,6 +941,13 @@ return Store;
         }
       }
       panes.clear();
+      for (const main of Services.wm.getEnumerator("mail:3pane")) {
+        try {
+          closeConversations(main.gTabmail);
+        } catch (error) {
+          console.error("Tâches et mails : onglet des conversations", error);
+        }
+      }
     };
 
     return {
@@ -939,7 +976,6 @@ return Store;
               // Tâche supprimée : sans cela, la liste des mails resterait vide.
               if (!tasks.some(t => t.id === state.filter)) {
                 state.filter = "";
-                leaveConversations(win);
               }
               applyFilter(win);
             }
