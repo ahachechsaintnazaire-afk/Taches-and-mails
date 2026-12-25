@@ -19,6 +19,40 @@
             "type": "any"
           }
         ]
+      },
+      {
+        "name": "chooseFolder",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "title",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "writeBackup",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "folder",
+            "type": "string"
+          },
+          {
+            "name": "file",
+            "type": "string"
+          },
+          {
+            "name": "text",
+            "type": "string"
+          },
+          {
+            "name": "keep",
+            "type": "integer"
+          }
+        ]
       }
     ],
     "events": [

@@ -21,7 +21,8 @@
 #tm-panel .tm-filter { min-width: 2.4em; font-weight: 600; background: var(--tm-soft); border-color: var(--tm-border); }
 #tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }
 #tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }
-#tm-panel .tm-banner[hidden], #tm-panel .tm-wide[hidden] { display: none; }
+#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-wide[hidden] { display: none; }
+#tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }
 #tm-panel .tm-wide { flex: none; display: grid; gap: 3px; padding: 6px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }
 #tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }
 #tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }

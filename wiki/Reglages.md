@@ -4,7 +4,7 @@
 
 Cliquez sur **⚙** en haut du panneau. Après vos changements, cliquez sur **Enregistrer les réglages**.
 
-![La page de réglages](https://github.com/ahachechsaintnazaire-afk/Taches-and-mails/raw/main/wiki/images/reglages.png)
+![La page de réglages](images/reglages.png)
 
 ## États
 
@@ -34,3 +34,7 @@ Vous pouvez choisir les destinataires, l'objet, l'en-tête, le pied et les état
 | `{mails}` | Objets des mails liés |
 
 `{date}` donne la date du jour dans l'objet, l'en-tête et le pied.
+
+## Sauvegarde automatique
+
+Elle est désactivée tant que vous n'avez pas choisi de dossier. Voir [Sauvegarder](Donnees-et-sauvegarde.md#sauvegarder).

@@ -29,6 +29,11 @@ Non. Chacun a sa propre liste. Vous pouvez [transférer une tâche](Rapport-et-t
 **Le module utilise-t-il une intelligence artificielle ?**
 Non.
 
+## Sauvegarde automatique
+
+**« ⚠ Sauvegarde automatique en échec » s'affiche dans le panneau.**
+Cliquez dessus : la page de réglages donne la raison. Le plus souvent, le dossier est introuvable (disque débranché, réseau absent) ou protégé. Rebranchez-le ou choisissez un autre dossier. Le module réessaie toutes les 10 minutes, et vos tâches restent intactes dans Thunderbird.
+
 ## Signaler un problème
 
-Pour cette version locale, relevez la version du module et celle de Thunderbird. Signalez le problème à la personne qui vous a fourni le fichier, sans partager les données de vos mails.
+Ouvrez une [demande sur GitHub](https://github.com/ahachechsaintnazaire-afk/Taches-and-mails/issues) en indiquant votre version de Thunderbird, celle du module et ce que vous avez fait. **Cette page est publique** : n'y mettez ni capture montrant de vrais mails, ni fichier d'export.

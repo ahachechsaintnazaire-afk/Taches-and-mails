@@ -6,13 +6,15 @@
 
 Il faut Thunderbird 140 ou plus récent.
 
-1. Téléchargez le fichier XPI de la version locale fourni avec ces sources.
-2. Dans Thunderbird, ouvrez le menu ☰ puis *Modules complémentaires et thèmes*.
-3. Cliquez sur la roue dentée, puis sur *Installer un module depuis un fichier* et choisissez le XPI.
+1. Ouvrez la [page principale du dépôt](https://github.com/ahachechsaintnazaire-afk/Taches-and-mails) et cliquez sur le fichier dont le nom finit par `.xpi`.
+2. Cliquez sur le bouton de téléchargement, en haut à droite du fichier.
+3. Dans Thunderbird, ouvrez le menu ☰, puis *Modules complémentaires et thèmes*.
+4. Cliquez sur la roue dentée, puis sur *Installer un module depuis un fichier*.
+5. Choisissez le fichier `.xpi` et acceptez l'installation.
 
 Le panneau apparaît sous la liste des dossiers.
 
-Thunderbird signale que le module demande un accès complet. C'est normal : Thunderbird ne propose pas d'autre moyen d'ajouter un panneau à cet endroit. Le code du module figure dans l’archive des sources.
+Thunderbird signale que le module demande un accès complet. C'est normal : Thunderbird ne propose pas d'autre moyen d'ajouter un panneau à cet endroit. Le code est public, dans ce dépôt.
 
 ## Mettre à jour
 

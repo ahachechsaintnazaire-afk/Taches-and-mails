@@ -24,7 +24,7 @@ Pour tout réafficher, cliquez sur le bandeau bleu ou de nouveau sur ✉.
 
 Quand le filtre est actif, cochez **Élargir aux conversations**, sous le bandeau bleu. La liste de mails de la page courante affiche tous les échanges des mêmes conversations, y compris vos réponses envoyées et les mails rangés dans d'autres dossiers. Les dossiers et les tâches restent à gauche.
 
-![Une conversation complète, venant de plusieurs dossiers](https://github.com/ahachechsaintnazaire-afk/Taches-and-mails/raw/main/wiki/images/conversations.png)
+![Une conversation complète, venant de plusieurs dossiers](images/conversations.png)
 
 - Les mails de la corbeille, des indésirables et des brouillons ne sont pas affichés.
 - Rien n'est lié à la tâche : c'est seulement un affichage. La liste d'origine n'est pas modifiée.
@@ -37,11 +37,11 @@ Pour revenir en arrière, au choix :
 
 En affichage tableau, la colonne « Emplacement » indique le dossier de chaque mail dans la vue élargie. Les colonnes du dossier sont rétablies au retour.
 
-## Tous les mails des correspondants (V1.5)
+## Tous les mails des correspondants
 
 Cochez cette option sous le bandeau actif pour retrouver tous les échanges avec les correspondants des mails liés, même avec un objet différent. L'expéditeur externe d'un mail reçu ou les destinataires directs externes d'un mail envoyé sont pris en compte, pas les personnes seulement en copie. Les propres adresses du compte sont exclues. Les modes élargis sont exclusifs. Décochez l'option pour revenir aux seuls mails liés.
 
-## Couleurs (V1.5)
+## Couleurs
 
 Ouvrez une tâche et choisissez une couleur. Cochez « Colorer les mails » pour l'afficher dans la liste des messages selon le périmètre de filtre mémorisé. Décochez pour retirer la coloration. Aucune étiquette Thunderbird n'est créée et aucun mail n'est modifié.
 

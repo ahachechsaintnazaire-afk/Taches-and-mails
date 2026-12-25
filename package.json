@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "test": "node build.js && node tests/test.js && node tests/transfer.js && node tests/scope.js",
+    "test": "node build.js && node tests/test.js && node tests/transfer.js && node tests/backup.js && node tests/scope.js",
     "build": "node build.js && rm -f taches-mails*.xpi && zip -r taches-mails-$(node -p \"require('./manifest.json').version\").xpi manifest.json store.js background.js options.html options.js api/schema.json api/implementation.js icons"
   },
   "devDependencies": {

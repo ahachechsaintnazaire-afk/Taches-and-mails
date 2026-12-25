@@ -9,6 +9,7 @@ let listener, draft, ready;
 const done = new Promise(resolve => (ready = resolve));
 const browser = {
   storage: { local: { get: async () => ({ tasks, settings: {} }), set: async () => {} }, onChanged: { addListener() {} } },
+  runtime: { onMessage: { addListener() {} } },
   taskPane: { show: async () => {}, onAction: { addListener: f => (listener = f) } },
   messages: {
     query: async q => ({ messages: q.headerMessageId !== "perdu" ? [{ id: q.headerMessageId === "a" ? 1 : 2, date: new Date("2026-12-20T10:00:00Z") }] : [] }),
@@ -18,7 +19,7 @@ const browser = {
   compose: { beginNew: async d => { draft = d; ready(); } },
 };
 vm.runInNewContext(fs.readFileSync(__dirname + "/../background.js", "utf8"),
-  { browser, Store, console, File, DOMParser: new JSDOM().window.DOMParser });
+  { browser, Store, console, File, setTimeout() {}, clearTimeout() {}, setInterval() {}, DOMParser: new JSDOM().window.DOMParser });
 listener({ type: "transfer", id: "t1" });
 done.then(async () => {
   assert.equal(draft.subject, "Tâche : Devis, suite; urgent");

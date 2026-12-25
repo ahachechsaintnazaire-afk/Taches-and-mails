@@ -46,6 +46,13 @@ var Store = {
     return [...new Set(senders.length ? senders : external(to))];
   },
 
+  BACKUP: { folder: "", keep: 30, id: "", last: "", file: "", hash: "", error: "" },
+
+  // Contenu d'une sauvegarde : le même format que l'export, sans l'état plié ou déplié des fiches.
+  backupText(tasks, settings) {
+    return JSON.stringify({ tasks: tasks.map(t => ({ ...t, open: false })), settings }, null, 2);
+  },
+
   isClosed(task, s) {
     return !!s.states.find(x => x.id === task.state)?.closed;
   },

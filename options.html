@@ -5,6 +5,7 @@ body { font: message-box; padding: 1em; max-width: 44em }
 textarea, .wide { width: 100%; box-sizing: border-box }
 input[type=number] { width: 5em }
 label { display: block; margin: .4em 0 }
+#backupStatus { white-space: pre-line }
 </style></head>
 <body>
 <h3>États</h3>
@@ -29,7 +30,16 @@ label { display: block; margin: .4em 0 }
 
 <p><button id="save"><b>Enregistrer les réglages</b></button> <span id="status"></span></p>
 
-<h3>Sauvegarde</h3>
+<h3>Sauvegarde automatique</h3>
+<p>Un fichier par jour dans le dossier de votre choix, mis à jour après chaque modification.
+Il contient en clair les titres, les descriptifs, les objets et les expéditeurs des mails liés.</p>
+<p><button id="backupChoose">Choisir le dossier…</button>
+<button id="backupNow">Sauvegarder maintenant</button>
+<button id="backupOff">Désactiver</button></p>
+<label>Nombre de fichiers à garder <input type="number" id="backupKeep" min="3" max="365"></label>
+<p id="backupStatus"></p>
+
+<h3>Sauvegarde manuelle</h3>
 <p><button id="export">Exporter tâches et réglages (JSON)</button></p>
 <p>Restaurer (remplace tout) : <input type="file" id="import" accept=".json"></p>
 <script src="store.js"></script>

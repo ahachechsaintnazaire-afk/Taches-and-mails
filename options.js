@@ -110,6 +110,13 @@ $("import").addEventListener("change", async e => {
     if (!Array.isArray(tasks) || !tasks.every(t => t.id && Array.isArray(t.mails))) {
       throw new Error("format non reconnu");
     }
+    // Garde une copie des tâches actuelles, si la sauvegarde automatique est active.
+    const saved = await askBackup("before");
+    if (saved.folder && saved.error &&
+        !confirm(`Les tâches actuelles n'ont pas pu être sauvegardées (${saved.error}).\nRestaurer quand même ?`)) {
+      status("Restauration annulée.");
+      return;
+    }
     await browser.storage.local.set({ tasks, ...(data.settings && { settings: data.settings }) });
     await init();
     status(`${tasks.length} tâche(s) restaurée(s).`);
@@ -117,5 +124,31 @@ $("import").addEventListener("change", async e => {
     status(`Import impossible : ${error.message}`);
   }
 });
+
+// La sauvegarde automatique est faite par background.js ; cette page l'affiche et la règle.
+const askBackup = (op, extra) => browser.runtime.sendMessage({ type: "backup", op, ...extra });
+
+function drawBackup(config) {
+  $("backupKeep").value = config.keep;
+  $("backupNow").disabled = $("backupOff").disabled = !config.folder;
+  $("backupStatus").textContent = !config.folder ? "Désactivée : aucun dossier choisi."
+    : [`Dossier : ${config.folder}`,
+      config.last ? `Dernière sauvegarde : ${new Date(config.last).toLocaleString("fr-FR")} (${config.file})`
+        : config.error ? "" : "La première sauvegarde se fera avec votre première tâche.",
+      config.error ? `⚠ Échec : ${config.error}. Nouvel essai toutes les 10 minutes.` : ""].filter(Boolean).join("\n");
+}
+
+const backupButton = (id, op) => $(id).addEventListener("click", () =>
+  askBackup(op).then(drawBackup, error => { $("backupStatus").textContent = `Erreur : ${error.message}`; }));
+backupButton("backupChoose", "choose");
+backupButton("backupNow", "now");
+backupButton("backupOff", "off");
+$("backupKeep").addEventListener("change", e => askBackup("keep", { keep: e.target.value }).then(drawBackup));
+browser.storage.onChanged.addListener(changes => {
+  if (changes.backup) {
+    askBackup("status").then(drawBackup);
+  }
+});
+askBackup("status").then(drawBackup);
 
 init();
