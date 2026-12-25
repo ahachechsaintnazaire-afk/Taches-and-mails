@@ -44,7 +44,7 @@ global.Services = {
 };
 global.ExtensionCommon = { ExtensionAPI: class {}, EventManager: class { constructor(o) { this.o = o; } api() { return { addListener: f => this.o.register({ async: f }) }; } } };
 eval(fs.readFileSync(dir + "api/implementation.js", "utf8") + ";globalThis.taskPane = taskPane;");
-const api = new taskPane().getAPI({ extension: { getURL: p => p, messageManager: { convert: u => ({ headerMessageId: u, subject: "Sujet " + u, author: "a@b" }) } } }).taskPane;
+const api = new taskPane().getAPI({ extension: { getURL: p => p, rootURI: { resolve: p => p }, messageManager: { convert: u => ({ headerMessageId: u, subject: "Sujet " + u, author: "a@b" }) } } }).taskPane;
 api.onAction.addListener(a => { last = a; if (!["open", "report", "settings"].includes(a.type)) { tasks = Store.apply(tasks, a, S); api.show(tasks, S); } });
 const drop = (el, data) => {
   const e = new dom.Event("drop", { bubbles: true, cancelable: true });

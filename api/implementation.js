@@ -27,7 +27,7 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
     // store.js est partagé avec l'arrière-plan.
     function loadStore() {
       const scope = { structuredClone: value => JSON.parse(JSON.stringify(value)) };
-      Services.scriptloader.loadSubScript(extension.getURL("store.js") + `?${Date.now()}`, scope);
+      Services.scriptloader.loadSubScript(extension.rootURI.resolve("store.js") + `?${Date.now()}`, scope);
       return scope.Store || scope.module?.exports;
     }
 
@@ -374,7 +374,11 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
         for (const tab of main.gTabmail?.tabInfo || []) {
           const win = tab.mode.name === "mail3PaneTab" ? tab.chromeBrowser?.contentWindow : null;
           if (win?.document.readyState === "complete") {
-            inject(win);
+            try {
+              inject(win);
+            } catch (error) {
+              console.error("Tâches et mails : panneau", error);
+            }
           }
         }
       }
@@ -405,12 +409,20 @@ var taskPane = class extends ExtensionCommon.ExtensionAPI {
           tasks = JSON.parse(JSON.stringify(newTasks));
           settings = JSON.parse(JSON.stringify(newSettings));
           if (!timer) {
-            addExtras();
+            try {
+              addExtras();
+            } catch (error) {
+              console.error("Tâches et mails : filtre ou suivi des déplacements indisponible", error);
+            }
             timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
             timer.initWithCallback(scan, 1000, Ci.nsITimer.TYPE_REPEATING_SLACK);
           }
           scan();
-          columns?.refreshCustomColumn(COLUMN);
+          try {
+            columns?.refreshCustomColumn(COLUMN);
+          } catch (error) {
+            console.error("Tâches et mails : colonne", error);
+          }
           for (const win of panes) {
             if (win.tmFilter) {
               applyFilter(win);
