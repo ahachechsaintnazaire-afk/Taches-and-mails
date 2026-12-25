@@ -68,6 +68,9 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   pick(prio, "10"); assert.equal(tasks[0].priority, 10);
   pick(state, "done"); assert.equal(tasks[0].state, "done"); assert.equal(d.querySelectorAll(".tm-task").length, 0);
   pick(d.querySelectorAll(".tm-views menulist")[1], "all"); assert.equal(d.querySelectorAll(".tm-task").length, 1);
+  tasks = tasks.map(t => ({ ...t, open: true })); api.show(tasks, S);
+  d.querySelector(".tm-collapse").click(); assert.ok(tasks.every(t => !t.open)); assert.equal(d.querySelectorAll(".tm-field").length, 0);
+  tasks = tasks.map(t => ({ ...t, open: true })); api.show(tasks, S);
   d.querySelector(".tm-report").click(); assert.equal(last.type, "report");
   d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
   d.querySelector(".tm-delete").click(); assert.equal(tasks.length, 0);

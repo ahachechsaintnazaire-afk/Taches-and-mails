@@ -113,6 +113,10 @@ var Store = {
           t.folder = a.to + t.folder.slice(a.from.length);
         }
       }
+    } else if (a.type === "collapse") {
+      for (const t of list) {
+        t.open = false;
+      }
     } else if (!task) {
       return list;
     } else if (a.type === "link") {

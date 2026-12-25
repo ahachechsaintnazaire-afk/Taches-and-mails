@@ -127,6 +127,10 @@ var Store = {
           t.folder = a.to + t.folder.slice(a.from.length);
         }
       }
+    } else if (a.type === "collapse") {
+      for (const t of list) {
+        t.open = false;
+      }
     } else if (!task) {
       return list;
     } else if (a.type === "link") {
@@ -539,6 +543,8 @@ return Store;
         }
       });
       const head = make(doc, "div", { className: "tm-head" }, input,
+        make(doc, "button", { className: "tm-btn tm-collapse", textContent: "⊟", title: "Tout replier",
+          onclick: () => send({ type: "collapse" }) }),
         make(doc, "button", { className: "tm-btn tm-report", textContent: "📄", title: "Rapport des tâches",
           onclick: () => send({ type: "report" }) }),
         make(doc, "button", { className: "tm-btn", textContent: "⚙", title: "Réglages",
