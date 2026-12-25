@@ -4,15 +4,15 @@ const { JSDOM } = require("jsdom");
 const Store = require("../store.js");
 const tasks = [{ id: "t1", title: "Devis, suite; urgent", desc: "à voir", priority: 7, state: "todo", due: "2026-12-31",
   folder: "", open: false, created: "2026-12-25", completed: "",
-  mails: [{ mid: "a", subject: "Re: devis/2", author: "Zoé <z@x.fr>" }, { mid: "perdu", subject: "Ancien", author: "b@x.fr" }] }];
+  mails: [{ mid: "a", subject: "Re: devis/2", author: "Zoé <z@x.fr>" }, { mid: "chiffre", subject: "Secret", author: "c@x.fr" }, { mid: "perdu", subject: "Ancien", author: "b@x.fr" }] }];
 let listener, draft, ready;
 const done = new Promise(resolve => (ready = resolve));
 const browser = {
   storage: { local: { get: async () => ({ tasks, settings: {} }), set: async () => {} }, onChanged: { addListener() {} } },
   taskPane: { show: async () => {}, onAction: { addListener: f => (listener = f) } },
   messages: {
-    query: async q => ({ messages: q.headerMessageId === "a" ? [{ id: 1, date: new Date("2026-12-20T10:00:00Z") }] : [] }),
-    listInlineTextParts: async () => [{ contentType: "text/html", content: "<style>p{}</style><p>Bonjour <b>à tous</b></p><p>Fin</p>" }],
+    query: async q => ({ messages: q.headerMessageId !== "perdu" ? [{ id: q.headerMessageId === "a" ? 1 : 2, date: new Date("2026-12-20T10:00:00Z") }] : [] }),
+    listInlineTextParts: async id => { if (id === 2) throw new Error("illisible"); return [{ contentType: "text/html", content: "<style>p{}</style><p>Bonjour <b>à tous</b></p><p>Fin</p>" }]; },
     getRaw: async () => new Blob(["Subject: x\r\n\r\ncorps"]),
   },
   compose: { beginNew: async d => { draft = d; ready(); } },
@@ -22,7 +22,7 @@ vm.runInNewContext(fs.readFileSync(__dirname + "/../background.js", "utf8"),
 listener({ type: "transfer", id: "t1" });
 done.then(async () => {
   assert.equal(draft.subject, "Tâche : Devis, suite; urgent");
-  assert.equal(draft.attachments.map(a => a.file.name).join("|"), "tache.ics|1 Re devis 2.eml");
+  assert.equal(draft.attachments.map(a => a.file.name).join("|"), "tache.ics|1 Re devis 2.eml|2 Secret.eml");
   assert.ok(draft.body.includes("Bonjour à tous") && draft.body.includes("mail introuvable") && draft.body.includes("&#60;z@x.fr&#62;"));
   assert.equal(draft.to, undefined);
   const ics = await draft.attachments[0].file.text();

@@ -228,7 +228,9 @@ var Store = {
       m.date ? `Date : ${m.date}` : "",
       "",
       m.missing ? "(mail introuvable : ni son texte ni sa pièce jointe ne sont inclus)"
-        : m.text.length > 4000 ? `${m.text.slice(0, 4000)}\n[… suite dans le mail joint]` : m.text,
+        : m.text.length > 4000
+          ? `${m.text.slice(0, 4000)}\n[… ${m.attached ? "suite dans le mail joint" : "texte coupé"}]` : m.text,
+      m.missing || m.attached ? "" : "(le mail d'origine n'a pas pu être joint)",
     ].filter((line, i) => i === 3 || line).join("\n"));
     const full = [...head, "", ...blocks.flatMap(b => [b, ""])].join("\n").trim();
     return {
@@ -461,6 +463,11 @@ return Store;
       if (!list || !settings) {
         return;
       }
+      // Redessiner pendant un clic ferait disparaître le bouton visé, et le clic serait perdu.
+      if (win.tmPressed) {
+        win.tmPending = true;
+        return;
+      }
       const view = pref("view", "all");
       const stateFilter = pref("state", "open");
       const folder = win.gFolder?.URI || "";
@@ -640,6 +647,20 @@ return Store;
       for (const type of ["keydown", "keypress"]) {
         pane.addEventListener(type, e => e.stopPropagation());
       }
+      const release = () => {
+        win.clearTimeout(win.tmPressed);
+        win.tmPressed = 0;
+        if (win.tmPending) {
+          win.tmPending = false;
+          render(win);
+        }
+      };
+      // Le délai sert de secours si le relâchement n'arrive pas (menu ouvert, glisser-déposer).
+      pane.addEventListener("pointerdown", () => {
+        win.clearTimeout(win.tmPressed);
+        win.tmPressed = win.setTimeout(release, 700);
+      }, true);
+      win.addEventListener("pointerup", () => win.tmPressed && win.setTimeout(release, 0), true);
       folderPane.append(split, pane);
       panes.add(win);
       win.addEventListener("unload", () => panes.delete(win), { once: true });
@@ -703,6 +724,10 @@ return Store;
           }
           for (const win of panes) {
             if (win.tmFilter) {
+              // Tâche supprimée : sans cela, la liste des mails resterait vide.
+              if (!tasks.some(t => t.id === win.tmFilter)) {
+                win.tmFilter = "";
+              }
               applyFilter(win);
             }
             render(win);

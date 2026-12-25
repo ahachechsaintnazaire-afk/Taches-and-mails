@@ -2,7 +2,7 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.3.0 : testée uniquement dans une page simulée, pas encore dans Thunderbird.
+> Version 1.3.1 : panneau, filtre et transfert essayés dans Thunderbird 140.7 (Linux) avec des mails fictifs.
 
 ## Installation
 
