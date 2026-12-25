@@ -2,11 +2,11 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.4.0 : panneau, filtre, conversations et transfert essayés dans Thunderbird 140.7 (Linux) avec des mails fictifs.
+> Version 1.4.1 : panneau, filtre, conversations et transfert essayés dans Thunderbird 140.7 (Linux) avec des mails fictifs.
 
 ## Installation
 
-1. Télécharger `taches-mails.xpi`.
+1. Télécharger `taches-mails-<version>.xpi`.
 2. Thunderbird : *Modules complémentaires*, roue dentée, *Installer un module depuis un fichier*.
 
 Le module demande un accès complet : il utilise une API « Experiment » pour ajouter le panneau.
@@ -16,7 +16,7 @@ Le module demande un accès complet : il utilise une API « Experiment » pour a
 - Créer une tâche : saisir un titre puis Entrée, ou glisser un mail dans une zone vide.
 - Lier des mails : les glisser sur une tâche. Un clic ouvre le mail.
 - Bouton ✉ : n'affiche dans le dossier en cours que les mails de la tâche.
-- « Élargir aux conversations » (quand ce filtre est actif) : ouvre un onglet avec tous les mails des mêmes conversations, réponses envoyées et autres dossiers compris (sauf corbeille, indésirables et brouillons), sans les lier à la tâche.
+- « Élargir aux conversations » (quand ce filtre est actif) : affiche dans la même liste tous les mails des mêmes conversations, réponses envoyées et autres dossiers compris (sauf corbeille, indésirables et brouillons), sans les lier à la tâche. Un second clic, ou un clic sur un dossier, revient à la liste habituelle.
 - Colonne « Tâches » : à activer dans le sélecteur de colonnes (affichage en tableau).
 - Vues : tous les dossiers, ce dossier, sous-dossiers, mail sélectionné, urgentes.
 - États, plage de priorités et modèle de rapport se règlent avec ⚙.

@@ -27,7 +27,7 @@ const win = {
   document: { readyState: "complete", getElementById: id => d.getElementById(id), createElement: t => d.createElement(t),
     createXULElement: t => d.createElement(t), querySelector: s => d.querySelector(s), head: d.head },
   windowUtils: { loadSheetUsingURIString() {}, removeSheetUsingURIString() {} },
-  addEventListener() {}, setTimeout, clearTimeout, gFolder: { URI: "imap://x/INBOX" }, gDBView: { getSelectedMsgHdrs: () => [] },
+  AbortController, addEventListener() {}, setTimeout, clearTimeout, gFolder: { URI: "imap://x/INBOX" }, gDBView: { getSelectedMsgHdrs: () => [] },
   gViewWrapper: { search: { session: { createTerm: () => ({ value: {} }) }, set userTerms(v) { filterApplied = v; } } },
 };
 global.Cc = { "@mozilla.org/timer;1": { createInstance: () => ({ initWithCallback: f => (timerFn = f), cancel() {} }) } };
@@ -77,7 +77,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
   d.querySelector(".tm-filter").click(); assert.equal(filterApplied.length, 1);
   d.querySelector(".tm-delete").click(); assert.equal(filterApplied, null); assert.equal(tasks.length, 0);
-  timerFn(); assert.equal(d.querySelectorAll("#tm-pane").length, 1);
-  assert.ok(d.querySelector("#tm-style").textContent.includes("#tm-pane"));
+  timerFn(); assert.equal(d.querySelectorAll("#tm-panel").length, 1);
+  assert.ok(d.querySelector("#tm-style").textContent.includes("#tm-panel"));
   console.log("TOUT OK");
 })().catch(e => { console.error(e); process.exit(1); });
