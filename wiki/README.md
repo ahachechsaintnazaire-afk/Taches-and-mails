@@ -26,4 +26,4 @@
 4. Cliquez sur ✉ pour n'afficher que les mails de la tâche dans le dossier en cours.
 5. Exportez vos tâches de temps en temps, avec ⚙.
 
-Ce wiki décrit la version 1.4.1 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».
+Ce wiki décrit la version 1.4.2 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».
