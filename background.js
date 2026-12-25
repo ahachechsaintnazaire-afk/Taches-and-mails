@@ -1,5 +1,6 @@
 "use strict";
 let queue = Promise.resolve();
+let pushQueue = Promise.resolve();
 const today = () => new Date().toLocaleDateString("sv-SE");
 
 async function load() {
@@ -8,9 +9,13 @@ async function load() {
   return { settings, tasks: Store.migrate(data.tasks, settings) };
 }
 
-async function push() {
-  const { tasks, settings } = await load();
-  await browser.taskPane.show(tasks, settings);
+function push() {
+  // Les notifications de stockage ne doivent pas arriver dans le désordre.
+  pushQueue = pushQueue.catch(console.error).then(async () => {
+    const { tasks, settings } = await load();
+    await browser.taskPane.show(tasks, settings);
+  });
+  return pushQueue;
 }
 
 // Texte lisible d'un mail : la version texte si elle existe, sinon le HTML nettoyé.

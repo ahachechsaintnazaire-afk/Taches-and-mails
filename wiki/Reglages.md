@@ -4,7 +4,7 @@
 
 Cliquez sur **⚙** en haut du panneau. Après vos changements, cliquez sur **Enregistrer les réglages**.
 
-![La page de réglages](images/reglages.png)
+![La page de réglages](https://github.com/ahachechsaintnazaire-afk/Taches-and-mails/raw/main/wiki/images/reglages.png)
 
 ## États
 
