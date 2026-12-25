@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Tâches et mails",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Liste de tâches priorisées sous les dossiers : glissez-y vos mails.",
   "browser_specific_settings": {
     "gecko": {

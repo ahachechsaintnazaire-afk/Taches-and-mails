@@ -1,5 +1,10 @@
 {
   "private": true,
-  "scripts": { "test": "node tests/test.js", "build": "zip -r taches-mails.xpi manifest.json store.js background.js options.html options.js api icons" },
-  "devDependencies": { "jsdom": "^26" }
+  "scripts": {
+    "test": "node build.js && node tests/test.js",
+    "build": "node build.js && zip -r taches-mails.xpi manifest.json store.js background.js options.html options.js api/schema.json api/implementation.js icons"
+  },
+  "devDependencies": {
+    "jsdom": "^26"
+  }
 }

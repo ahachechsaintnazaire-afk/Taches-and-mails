@@ -25,7 +25,7 @@ d.createXULElement = t => d.createElement(t);
 let timerFn, term, tasks = [], last, filterApplied = null, column, prefs = {};
 const win = {
   document: { readyState: "complete", getElementById: id => d.getElementById(id), createElement: t => d.createElement(t),
-    createXULElement: t => d.createElement(t), querySelector: s => d.querySelector(s) },
+    createXULElement: t => d.createElement(t), querySelector: s => d.querySelector(s), head: d.head },
   windowUtils: { loadSheetUsingURIString() {}, removeSheetUsingURIString() {} },
   addEventListener() {}, setTimeout, gFolder: { URI: "imap://x/INBOX" }, gDBView: { getSelectedMsgHdrs: () => [] },
   gViewWrapper: { search: { session: { createTerm: () => ({ value: {} }) }, set userTerms(v) { filterApplied = v; } } },
@@ -39,7 +39,6 @@ global.ChromeUtils = { importESModule: u => u.includes("Columns")
 global.Services = {
   prefs: { getIntPref: (_, v) => v, setIntPref() {}, getStringPref: (k, v) => prefs[k] ?? v, setStringPref: (k, v) => (prefs[k] = v) },
   prompt: { confirm: () => true }, obs: { notifyObservers() {} },
-  scriptloader: { loadSubScript: (_, scope) => (scope.Store = Store) },
   wm: { getEnumerator: () => [{ gTabmail: { tabInfo: [{ mode: { name: "mail3PaneTab" }, chromeBrowser: { contentWindow: win } }] } }] },
 };
 global.ExtensionCommon = { ExtensionAPI: class {}, EventManager: class { constructor(o) { this.o = o; } api() { return { addListener: f => this.o.register({ async: f }) }; } } };
@@ -73,5 +72,6 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
   d.querySelector(".tm-delete").click(); assert.equal(tasks.length, 0);
   timerFn(); assert.equal(d.querySelectorAll("#tm-pane").length, 1);
+  assert.ok(d.querySelector("#tm-style").textContent.includes("#tm-pane"));
   console.log("TOUT OK");
 })().catch(e => { console.error(e); process.exit(1); });
