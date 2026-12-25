@@ -37,20 +37,30 @@ async function transfer(id) {
   }
   const mails = [];
   const attachments = [];
-  for (const link of task.mails) {
-    const mail = { subject: link.subject, author: link.author, date: "", text: "", missing: true };
+  // Un mail dont le texte ou l'original est illisible n'empêche pas de transférer le reste.
+  const attempt = async (what, mid, run) => {
     try {
-      const found = (await browser.messages.query({ headerMessageId: link.mid })).messages[0];
-      if (found) {
-        mail.date = new Date(found.date).toLocaleString("fr-FR");
-        mail.text = await mailText(found.id);
-        const raw = await browser.messages.getRaw(found.id, { data_format: "File" });
+      return await run();
+    } catch (error) {
+      console.error(what, mid, error);
+      return null;
+    }
+  };
+  for (const link of task.mails) {
+    const mail = { subject: link.subject, author: link.author, date: "", text: "", missing: true, attached: false };
+    const found = await attempt("Mail introuvable", link.mid, async () =>
+      (await browser.messages.query({ headerMessageId: link.mid })).messages[0]);
+    if (found) {
+      mail.missing = false;
+      mail.date = new Date(found.date).toLocaleString("fr-FR");
+      mail.text = await attempt("Texte illisible", link.mid, () => mailText(found.id)) || "";
+      const raw = await attempt("Mail non joint", link.mid, () =>
+        browser.messages.getRaw(found.id, { data_format: "File" }));
+      if (raw) {
         const name = `${attachments.length + 1} ${link.subject}`.replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").slice(0, 80);
         attachments.push({ file: new File([raw], `${name}.eml`, { type: "message/rfc822" }) });
-        mail.missing = false;
+        mail.attached = true;
       }
-    } catch (error) {
-      console.error("Mail non joint", link.mid, error);
     }
     mails.push(mail);
   }
@@ -69,8 +79,6 @@ async function handle(action) {
     }
   } else if (action.type === "settings") {
     await browser.runtime.openOptionsPage();
-  } else if (action.type === "transfer") {
-    await transfer(action.id);
   } else if (action.type === "report") {
     const { tasks, settings } = await load();
     const { subject, body } = Store.report(tasks, settings, today());
@@ -84,7 +92,16 @@ async function handle(action) {
   }
 }
 
+const transfers = new Set();
 browser.taskPane.onAction.addListener(action => {
+  if (action.type === "transfer") {
+    // Après les modifications en cours, mais sans bloquer le panneau si un gros mail est long à lire.
+    if (!transfers.has(action.id)) {
+      transfers.add(action.id);
+      queue.then(() => transfer(action.id)).catch(console.error).finally(() => transfers.delete(action.id));
+    }
+    return;
+  }
   queue = queue.then(() => handle(action)).catch(console.error);
 });
 browser.storage.onChanged.addListener(() => push().catch(console.error));

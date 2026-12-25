@@ -214,7 +214,9 @@ var Store = {
       m.date ? `Date : ${m.date}` : "",
       "",
       m.missing ? "(mail introuvable : ni son texte ni sa pièce jointe ne sont inclus)"
-        : m.text.length > 4000 ? `${m.text.slice(0, 4000)}\n[… suite dans le mail joint]` : m.text,
+        : m.text.length > 4000
+          ? `${m.text.slice(0, 4000)}\n[… ${m.attached ? "suite dans le mail joint" : "texte coupé"}]` : m.text,
+      m.missing || m.attached ? "" : "(le mail d'origine n'a pas pu être joint)",
     ].filter((line, i) => i === 3 || line).join("\n"));
     const full = [...head, "", ...blocks.flatMap(b => [b, ""])].join("\n").trim();
     return {

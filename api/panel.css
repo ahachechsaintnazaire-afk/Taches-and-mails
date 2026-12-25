@@ -1,43 +1,44 @@
 /* L'arbre prend la place libre : le panneau reste en bas et la barre suit la souris. */
 #folderPane > #folderTree { flex: 1 1 0; min-height: 0; }
 #tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
-#tm-pane { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: 0.95em; }
-#tm-pane .tm-head { display: flex; gap: 4px; align-items: center; padding: 2px 6px; }
-#tm-pane .tm-head input[type="text"] { flex: 1; min-width: 0; }
-#tm-pane .tm-head, #tm-pane .tm-banner { flex: none; }
-#tm-pane .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 4px 8px; }
-#tm-pane .tm-task { border-inline-start: 4px solid; border-radius: 4px; margin: 3px 0; padding: 2px 4px; }
-#tm-pane .p1 { border-color: #e0393e; }
-#tm-pane .p2 { border-color: #e8930c; }
-#tm-pane .p3 { border-color: #2f9e57; }
-#tm-pane .tm-row { display: flex; align-items: center; gap: 4px; }
-#tm-pane .tm-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#tm-pane .done .tm-title { text-decoration: line-through; opacity: 0.6; }
-#tm-pane .tm-btn { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 3px; min-width: 0; margin: 0; }
-#tm-pane .tm-mail { display: flex; gap: 4px; padding-inline-start: 18px; cursor: pointer; }
-#tm-pane .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#tm-pane .tm-mail:hover span { text-decoration: underline; }
-#tm-pane .tm-due { width: 8.5em; font-size: 0.85em; }
-#tm-pane .late { color: #e0393e; }
-#tm-pane .tm-drop { outline: 2px dashed #2f6fd6; outline-offset: -2px; }
-#tm-pane .tm-empty { padding: 8px; opacity: 0.7; }
-#tm-pane .tm-meta menulist { min-width: 0; margin: 1px 0; font-size: 0.85em; }
-#tm-pane .tm-views menulist { flex: 1; min-width: 0; margin: 0; }
-#tm-pane .tm-desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 0.9em; }
-#tm-pane .tm-folder { font-size: 0.85em; opacity: 0.8; }
-#tm-pane .tm-filter.on, #tm-pane .tm-banner { background: #2f6fd6; color: white; border-radius: 4px; }
-#tm-pane .tm-banner { margin: 2px 6px; border: 0; cursor: pointer; }
-#tm-pane .tm-banner[hidden] { display: none; }
-#tm-pane .tm-line { cursor: pointer; }
-#tm-pane .tm-task { border: 0; padding: 1px 2px; margin: 0; }
-#tm-pane .tm-task.open { background: color-mix(in srgb, currentColor 8%, transparent); margin: 3px 0; padding: 3px 4px; }
-#tm-pane .tm-line:hover { background: color-mix(in srgb, #2f6fd6 25%, transparent); }
-#tm-pane .tm-line .tm-filter { min-width: 2.4em; }
-#tm-pane .tm-badge { min-width: 1.6em; text-align: center; color: white; font-weight: bold; border-radius: 2px; }
-#tm-pane .tm-state { width: 4.5em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; font-size: 0.9em; }
-#tm-pane .tm-date { font-size: 0.85em; }
-#tm-pane .soon { color: #e8930c; font-weight: bold; }
-#tm-pane .late { font-weight: bold; }
-#tm-pane .tm-field > span:first-child { width: 6.5em; flex: none; opacity: 0.8; }
-#tm-pane .tm-field > :last-child { flex: 1; min-width: 0; }
-#tm-pane .tm-search { flex: none; height: auto; margin: 2px 6px; }
+#tm-panel { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: 0.95em; }
+#tm-panel .tm-head { display: flex; gap: 4px; align-items: center; padding: 2px 6px; }
+#tm-panel .tm-head input[type="text"] { flex: 1; min-width: 0; }
+#tm-panel .tm-head, #tm-panel .tm-banner { flex: none; }
+#tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 4px 8px; }
+#tm-panel .tm-task { border-inline-start: 4px solid; border-radius: 4px; margin: 3px 0; padding: 2px 4px; }
+#tm-panel .p1 { border-color: #e0393e; }
+#tm-panel .p2 { border-color: #e8930c; }
+#tm-panel .p3 { border-color: #2f9e57; }
+#tm-panel .tm-row { display: flex; align-items: center; gap: 4px; }
+#tm-panel .tm-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tm-panel .done .tm-title { text-decoration: line-through; opacity: 0.6; }
+#tm-panel .tm-btn { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 3px; min-width: 0; margin: 0; }
+#tm-panel .tm-mail { display: flex; gap: 4px; padding-inline-start: 18px; cursor: pointer; }
+#tm-panel .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tm-panel .tm-mail:hover span { text-decoration: underline; }
+#tm-panel .tm-due { width: 8.5em; font-size: 0.85em; }
+#tm-panel .late { color: #e0393e; }
+#tm-panel .tm-drop { outline: 2px dashed #2f6fd6; outline-offset: -2px; }
+#tm-panel .tm-empty { padding: 8px; opacity: 0.7; }
+#tm-panel .tm-meta menulist { min-width: 0; margin: 1px 0; font-size: 0.85em; }
+#tm-panel .tm-views menulist { flex: 1; min-width: 0; margin: 0; }
+#tm-panel .tm-desc { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 0.9em; }
+#tm-panel .tm-folder { font-size: 0.85em; opacity: 0.8; }
+#tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2f6fd6; color: white; border-radius: 4px; }
+#tm-panel .tm-banner { margin: 2px 6px; border: 0; cursor: pointer; }
+#tm-panel .tm-banner[hidden], #tm-panel .tm-wide[hidden] { display: none; }
+#tm-panel .tm-wide { flex: none; margin: 0 6px 2px; text-align: start; }
+#tm-panel .tm-line { cursor: pointer; }
+#tm-panel .tm-task { border: 0; padding: 1px 2px; margin: 0; }
+#tm-panel .tm-task.open { background: color-mix(in srgb, currentColor 8%, transparent); margin: 3px 0; padding: 3px 4px; }
+#tm-panel .tm-line:hover { background: color-mix(in srgb, #2f6fd6 25%, transparent); }
+#tm-panel .tm-line .tm-filter { min-width: 2.4em; }
+#tm-panel .tm-badge { min-width: 1.6em; text-align: center; color: white; font-weight: bold; border-radius: 2px; }
+#tm-panel .tm-state { width: 4.5em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; font-size: 0.9em; }
+#tm-panel .tm-date { font-size: 0.85em; }
+#tm-panel .soon { color: #e8930c; font-weight: bold; }
+#tm-panel .late { font-weight: bold; }
+#tm-panel .tm-field > span:first-child { width: 6.5em; flex: none; opacity: 0.8; }
+#tm-panel .tm-field > :last-child { flex: 1; min-width: 0; }
+#tm-panel .tm-search { flex: none; height: auto; margin: 2px 6px; }
