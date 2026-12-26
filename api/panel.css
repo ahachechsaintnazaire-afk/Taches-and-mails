@@ -22,7 +22,8 @@
 #tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }
 #tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }
 #tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }
-#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-wide[hidden] { display: none; }
+#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-notice[hidden], #tm-panel .tm-wide[hidden] { display: none; }
+#tm-panel .tm-notice { flex: none; margin: 0 2px; text-align: start; white-space: pre-line; overflow-wrap: anywhere; border-color: #d97706; background: color-mix(in srgb, #d97706 15%, transparent); }
 #tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }
 #tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }
 #tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }

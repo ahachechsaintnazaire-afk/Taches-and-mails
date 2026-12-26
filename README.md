@@ -2,7 +2,7 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.7.2 : panneau, filtres, correspondants, couleurs et sauvegarde automatique essayés dans Thunderbird 140.7 (Linux), avec des mails fictifs. Pas encore essayée dans un Thunderbird plus récent.
+> Version 1.8.0 : panneau, filtres, correspondants, couleurs et sauvegarde automatique essayés dans Thunderbird 140.7 (Linux), avec des mails fictifs. Pas encore essayée dans un Thunderbird plus récent.
 
 ## Installation
 
@@ -17,6 +17,8 @@ Le module demande un accès complet : il utilise une API « Experiment » pour a
 - Lier des mails : les glisser sur une tâche. Un clic ouvre le mail.
 - Liste compacte : chaque tâche repliée tient sur une ligne (mails liés, priorité en couleur, état, titre, échéance).
 - Bouton ✉ : n'affiche que les mails de la tâche, tous dossiers confondus. Le bandeau bleu, ou un clic sur un dossier, réaffiche tout.
+- Tâche terminée : ses mails partent dans les archives réglées dans Thunderbird. Tâche réactivée : ils reviennent dans leur dossier d'origine (⚙ pour désactiver).
+- Un mail ne peut être lié qu'à une tâche (⚙ pour en autoriser plusieurs).
 - Les liens suivent les mails déplacés. La fiche regroupe les mails liés par dossier actuel.
 - Case « Tous les correspondants » (sous le bandeau ou dans la fiche) : affiche dans la même page les échanges reçus et envoyés, tous dossiers compris (sauf corbeille, indésirables et brouillons), avec les expéditeurs ou destinataires directs externes des mails liés : tous les mails où ils sont expéditeurs ou destinataires directs. Les identités propres sont exclues. Le choix est mémorisé par tâche. Décocher la case ou choisir un dossier rétablit la liste.
 - Case « Colorer » : applique aux mails la couleur de la tâche (24 au choix dans la fiche), sans étiquette ni modification des messages. Un mail lié directement est prioritaire sur un mail de correspondant ; entre tâches, la priorité départage. Les couleurs des correspondants sont actualisées toutes les deux minutes environ.

@@ -29,6 +29,11 @@ Non. Chacun a sa propre liste. Vous pouvez [transférer une tâche](Rapport-et-t
 **Le module utilise-t-il une intelligence artificielle ?**
 Non.
 
+## Archivage
+
+**« … mail(s) non archivé(s) » s'affiche dans le panneau.**
+Dans Thunderbird, ouvrez *Paramètres des comptes*, *Copies et dossiers*, et vérifiez que les archives sont activées et que leur dossier existe. Remettez ensuite la tâche dans un état actif, puis de nouveau en terminé.
+
 ## Sauvegarde automatique
 
 **« ⚠ Sauvegarde automatique en échec » s'affiche dans le panneau.**

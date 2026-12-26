@@ -14,6 +14,10 @@ label { display: block; margin: .4em 0 }
 <p><button id="addState">Ajouter un état</button></p>
 <label>État d'une nouvelle tâche <select id="defaultState"></select></label>
 
+<h3>Mails des tâches</h3>
+<label><input type="checkbox" id="archive"> Archiver les mails quand leur tâche est terminée, et les remettre dans leur dossier d'origine si elle est réactivée</label>
+<label><input type="checkbox" id="single"> Un mail ne peut être lié qu'à une seule tâche</label>
+
 <h3>Priorités</h3>
 <p>de <input type="number" id="prioMin"> à <input type="number" id="prioMax">, par défaut <input type="number" id="prioDefault"></p>
 <label><input type="checkbox" id="highFirst"> Le plus grand numéro est le plus urgent</label>

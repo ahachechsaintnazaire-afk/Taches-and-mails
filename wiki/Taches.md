@@ -26,7 +26,7 @@ Cliquez sur la ligne pour ouvrir la fiche, et cliquez de nouveau pour la referme
 
 - **Mails** : deux cases règlent [l'affichage de ses mails](Mails-et-conversations.md).
 - **Couleur** : choisissez-en une parmi 24. Pour colorer aussi les mails, cochez « Colorer ».
-- **État** : choisir un état terminé, comme « fait », remplit la date de réalisation. À l'inverse, saisir une date de réalisation termine la tâche.
+- **État** : choisir un état terminé, comme « fait », remplit la date de réalisation. À l'inverse, saisir une date de réalisation termine la tâche. Une tâche terminée voit ses mails [archivés](Mails-et-conversations.md#archivage-des-mails-dune-tâche-terminée).
 - **Dossier** : celui où la tâche est rangée, utile pour la vue « Ce dossier ». Ses mails peuvent se trouver ailleurs : ils sont regroupés par dossier en bas de la fiche.
 - **Ranger ici** : rattache la tâche au dossier affiché. Le bouton n'apparaît que si la tâche est dans un autre dossier.
 - **✕** à côté d'un mail : retire le lien. Le mail n'est pas supprimé.

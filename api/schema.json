@@ -53,6 +53,53 @@
             "type": "integer"
           }
         ]
+      },
+      {
+        "name": "locateMails",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "mids",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "archivesFirst",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "name": "returnFolder",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "current",
+            "type": "string"
+          },
+          {
+            "name": "origin",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "expectMoves",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "mids",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
       }
     ],
     "events": [

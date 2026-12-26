@@ -29,6 +29,8 @@ var Store = {
     prioMax: 10,
     prioDefault: 5,
     highFirst: true,
+    archive: true, // archiver les mails d'une tâche terminée
+    single: true, // un mail ne peut être lié qu'à une tâche
     report: {
       to: "",
       cc: "",
@@ -121,7 +123,31 @@ var Store = {
     });
   },
 
+  // Mails qu'une action voudrait lier alors qu'une autre tâche les a déjà : [{ mail, task }].
+  refused(tasks, a, s) {
+    if (!s.single || !["add", "link"].includes(a.type)) {
+      return [];
+    }
+    return (a.mails || []).flatMap(mail => {
+      const task = tasks.find(t => t.id !== a.id && t.mails.some(m => m.mid === mail.mid));
+      return task ? [{ mail, task }] : [];
+    });
+  },
+
+  // Mails à déplacer quand la tâche se termine : pas ceux dont une autre tâche encore active a besoin.
+  archivable(tasks, task, s) {
+    const active = tasks.filter(t => t !== task && !this.isClosed(t, s));
+    return task.mails.filter(m => !active.some(t => t.mails.some(x => x.mid === m.mid)));
+  },
+
   apply(tasks, a, s, now = Date.now()) {
+    const refused = this.refused(tasks, a, s).map(r => r.mail);
+    if (refused.length) {
+      a = { ...a, mails: a.mails.filter(m => !refused.includes(m)) };
+      if (a.type === "add" && !a.title && !a.mails.length) {
+        return tasks;
+      }
+    }
     const list = structuredClone(tasks);
     const task = list.find(t => t.id === a.id);
     const link = (t, mails) => {
@@ -150,6 +176,21 @@ var Store = {
       for (const t of list) {
         if (t.folder === a.from || t.folder.startsWith(`${a.from}/`)) {
           t.folder = a.to + t.folder.slice(a.from.length);
+        }
+        for (const m of t.mails) {
+          if (m.from === a.from || m.from?.startsWith(`${a.from}/`)) {
+            m.from = a.to + m.from.slice(a.from.length);
+          }
+        }
+      }
+    } else if (a.type === "origin") {
+      // Dossier d'origine des mails archivés, pour pouvoir les y remettre ; vide une fois remis.
+      for (const m of list.flatMap(t => t.mails)) {
+        const item = a.items.find(x => x.mid === m.mid);
+        if (item?.from) {
+          m.from = item.from;
+        } else if (item) {
+          delete m.from;
         }
       }
     } else if (a.type === "collapse") {
@@ -319,7 +360,7 @@ return Store;
     })();
     // </store>
     // <css>
-    const CSS = "/* Le panneau conserve le thème et le redimensionnement de Thunderbird. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }\n#tm-panel { --tm-border: color-mix(in srgb, currentColor 15%, transparent); --tm-soft: color-mix(in srgb, currentColor 5%, transparent); flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: .95em; gap: 5px; padding: 0 5px 5px; }\n#tm-panel .tm-head { display: flex; gap: 5px; align-items: center; padding: 0 2px; flex: none; }\n#tm-panel .tm-head input[type=text] { flex: 1; min-width: 0; }\n#tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }\n#tm-panel .tm-search { flex: none; margin: 0 2px; }\n#tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }\n#tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }\n#tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }\n#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); }\n#tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }\n/* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */\n#tm-panel .tm-line { cursor: pointer; min-height: 25px; }\n#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 4px; }\n#tm-panel .tm-title { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }\n#tm-panel .done .tm-title { text-decoration: line-through; opacity: .6; }\n#tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }\n#tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }\n#tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }\n#tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }\n#tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }\n#tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }\n#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-wide[hidden] { display: none; }\n#tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }\n#tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }\n#tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }\n#tm-panel .tm-card-options input { accent-color: var(--tm-task-color); }\n#tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }\n#tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }\n#tm-panel .tm-palette { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }\n#tm-panel .tm-swatch { appearance: none !important; box-sizing: border-box !important; flex: 0 0 22px !important; width: 22px !important; min-width: 22px !important; max-width: 22px !important; height: 22px !important; min-height: 22px !important; max-height: 22px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--tm-border); border-radius: 50%; color: white; font-weight: bold; cursor: pointer; margin: 0; padding: 0; }\n#tm-panel .tm-swatch[aria-pressed=true] { outline: 2px solid CanvasText; outline-offset: 2px; }\n#tm-panel .tm-badge { flex: none; min-width: 1.7em; text-align: center; color: white; font-weight: bold; border-radius: 3px; }\n#tm-panel .tm-state { flex: none; width: 4em; font-size: .88em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n#tm-panel .tm-date { flex: none; font-size: .88em; opacity: .85; }\n#tm-panel .soon, #tm-panel .late { opacity: 1; }\n#tm-panel .soon { color: #d97706; font-weight: bold; }\n#tm-panel .late { color: #e0393e; font-weight: bold; }\n#tm-panel .tm-field { margin: 5px 0; }\n#tm-panel .tm-field > span:first-child { width: 5.7em; flex: none; opacity: .8; font-size: .9em; }\n#tm-panel .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-panel .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-panel .tm-field menulist { min-width: 0; margin: 0; font-size: .9em; }\n#tm-panel .tm-desc { width: 100%; resize: vertical; font-size: .9em; }\n#tm-panel .tm-folder { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-place { font-size: .9em; font-weight: 600; opacity: .85; margin: 7px 0 2px; }\n#tm-panel .tm-mail { display: flex; align-items: center; gap: 4px; padding: 3px 5px; margin: 3px 0; border-radius: 4px; background: var(--tm-soft); cursor: pointer; }\n#tm-panel .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-mail:hover span { text-decoration: underline; }\n#tm-panel .tm-transfer { font-size: .9em; }\n#tm-panel .tm-delete { font-size: .85em; color: #d54848; }\n#tm-panel .tm-drop { outline: 2px dashed #3b82f6; outline-offset: -2px; }\n#tm-panel .tm-empty { padding: 8px; opacity: .7; }\n/* Les lignes recyclées par Thunderbird sont recolorées selon leur index courant. */\n#threadTree [data-tm-colored] { box-shadow: inset 4px 0 var(--tm-mail-color); }\n#threadTree [data-tm-colored]:not(.selected):not([aria-selected=true]):not(:hover) { background-color: color-mix(in srgb, var(--tm-mail-color) 13%, transparent) !important; }\n#tm-panel .tm-heading { font-weight: 700; font-size: 1em; padding: 2px 3px; }\n#threadTree [data-tm-colored] > td:first-child { box-shadow: inset 3px 0 var(--tm-mail-color); }\n#tm-panel .tm-check[hidden] { display: none !important; }\n#tm-panel .tm-mail.tm-mail-painted { border-inline-start: 3px solid var(--tm-task-color); background: color-mix(in srgb, var(--tm-task-color) 13%, transparent); }\n#tm-panel .tm-scope-error { flex-basis: 100%; color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }\n#tm-panel .tm-scope-error[hidden] { display: none; }\n";
+    const CSS = "/* Le panneau conserve le thème et le redimensionnement de Thunderbird. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }\n#tm-panel { --tm-border: color-mix(in srgb, currentColor 15%, transparent); --tm-soft: color-mix(in srgb, currentColor 5%, transparent); flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: .95em; gap: 5px; padding: 0 5px 5px; }\n#tm-panel .tm-head { display: flex; gap: 5px; align-items: center; padding: 0 2px; flex: none; }\n#tm-panel .tm-head input[type=text] { flex: 1; min-width: 0; }\n#tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }\n#tm-panel .tm-search { flex: none; margin: 0 2px; }\n#tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }\n#tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }\n#tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }\n#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); }\n#tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }\n/* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */\n#tm-panel .tm-line { cursor: pointer; min-height: 25px; }\n#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 4px; }\n#tm-panel .tm-title { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }\n#tm-panel .done .tm-title { text-decoration: line-through; opacity: .6; }\n#tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }\n#tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }\n#tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }\n#tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }\n#tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }\n#tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }\n#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-notice[hidden], #tm-panel .tm-wide[hidden] { display: none; }\n#tm-panel .tm-notice { flex: none; margin: 0 2px; text-align: start; white-space: pre-line; overflow-wrap: anywhere; border-color: #d97706; background: color-mix(in srgb, #d97706 15%, transparent); }\n#tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }\n#tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }\n#tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }\n#tm-panel .tm-card-options input { accent-color: var(--tm-task-color); }\n#tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }\n#tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }\n#tm-panel .tm-palette { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }\n#tm-panel .tm-swatch { appearance: none !important; box-sizing: border-box !important; flex: 0 0 22px !important; width: 22px !important; min-width: 22px !important; max-width: 22px !important; height: 22px !important; min-height: 22px !important; max-height: 22px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--tm-border); border-radius: 50%; color: white; font-weight: bold; cursor: pointer; margin: 0; padding: 0; }\n#tm-panel .tm-swatch[aria-pressed=true] { outline: 2px solid CanvasText; outline-offset: 2px; }\n#tm-panel .tm-badge { flex: none; min-width: 1.7em; text-align: center; color: white; font-weight: bold; border-radius: 3px; }\n#tm-panel .tm-state { flex: none; width: 4em; font-size: .88em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n#tm-panel .tm-date { flex: none; font-size: .88em; opacity: .85; }\n#tm-panel .soon, #tm-panel .late { opacity: 1; }\n#tm-panel .soon { color: #d97706; font-weight: bold; }\n#tm-panel .late { color: #e0393e; font-weight: bold; }\n#tm-panel .tm-field { margin: 5px 0; }\n#tm-panel .tm-field > span:first-child { width: 5.7em; flex: none; opacity: .8; font-size: .9em; }\n#tm-panel .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-panel .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-panel .tm-field menulist { min-width: 0; margin: 0; font-size: .9em; }\n#tm-panel .tm-desc { width: 100%; resize: vertical; font-size: .9em; }\n#tm-panel .tm-folder { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-place { font-size: .9em; font-weight: 600; opacity: .85; margin: 7px 0 2px; }\n#tm-panel .tm-mail { display: flex; align-items: center; gap: 4px; padding: 3px 5px; margin: 3px 0; border-radius: 4px; background: var(--tm-soft); cursor: pointer; }\n#tm-panel .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-mail:hover span { text-decoration: underline; }\n#tm-panel .tm-transfer { font-size: .9em; }\n#tm-panel .tm-delete { font-size: .85em; color: #d54848; }\n#tm-panel .tm-drop { outline: 2px dashed #3b82f6; outline-offset: -2px; }\n#tm-panel .tm-empty { padding: 8px; opacity: .7; }\n/* Les lignes recyclées par Thunderbird sont recolorées selon leur index courant. */\n#threadTree [data-tm-colored] { box-shadow: inset 4px 0 var(--tm-mail-color); }\n#threadTree [data-tm-colored]:not(.selected):not([aria-selected=true]):not(:hover) { background-color: color-mix(in srgb, var(--tm-mail-color) 13%, transparent) !important; }\n#tm-panel .tm-heading { font-weight: 700; font-size: 1em; padding: 2px 3px; }\n#threadTree [data-tm-colored] > td:first-child { box-shadow: inset 3px 0 var(--tm-mail-color); }\n#tm-panel .tm-check[hidden] { display: none !important; }\n#tm-panel .tm-mail.tm-mail-painted { border-inline-start: 3px solid var(--tm-task-color); background: color-mix(in srgb, var(--tm-task-color) 13%, transparent); }\n#tm-panel .tm-scope-error { flex-basis: 100%; color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }\n#tm-panel .tm-scope-error[hidden] { display: none; }\n";
     // </css>
     const COLUMN = "tachesMails";
     const termId = `tachesmails#link-${Date.now()}`;
@@ -376,6 +417,10 @@ return Store;
               const hdr = !mids.includes(mid) && db?.getMsgHdrForMessageID(mid);
               return hdr && !deleted(hdr);
             });
+          // Archivage ou retour demandé par le module : la tâche reste rangée où elle est.
+          if (mids.every(mid => expected.get(mid) > Date.now())) {
+            return;
+          }
           send({ type: "moved", mids, from: from.URI, to: dest.URI, stay });
         },
         folderRenamed(before, after) {
@@ -395,12 +440,19 @@ return Store;
         mfn.msgsMoveCopyCompleted | mfn.folderRenamed | mfn.folderMoveCopyCompleted);
     }
 
+    // Dossier d'archives réglé dans Thunderbird, ou l'un de ses sous-dossiers.
+    function isArchive(folder) {
+      return folder.isSpecialFolder(Ci.nsMsgFolderFlags.Archive, true) ||
+        [...MailServices.accounts.allIdentities].some(({ archivesFolderURI: uri }) =>
+          uri && (folder.URI === uri || folder.URI.startsWith(`${uri}/`)));
+    }
+
     // Dossiers où chercher : le dossier affiché d'abord, puis les archives (doublons possibles),
     // et enfin, pour les seuls mails liés, la corbeille, les indésirables et les brouillons.
-    function searchedFolders(current, everywhere = false) {
-      const { Trash, Junk, Drafts, Templates, Queue, Virtual, Archive } = Ci.nsMsgFolderFlags;
+    function searchedFolders(current, everywhere = false, archivesFirst = false) {
+      const { Trash, Junk, Drafts, Templates, Queue, Virtual } = Ci.nsMsgFolderFlags;
       const aside = f => f.isSpecialFolder(Trash | Junk, true) || f.getFlag(Drafts) || f.getFlag(Templates) || f.getFlag(Queue);
-      const rank = f => (aside(f) ? 3 : f === current ? 0 : f.isSpecialFolder(Archive, true) ? 2 : 1);
+      const rank = f => (aside(f) ? 3 : f === current ? 0 : isArchive(f) ? (archivesFirst ? 0 : 2) : 1);
       return MailServices.accounts.allServers
         .filter(server => !["nntp", "rss", "im"].includes(server.type))
         .flatMap(server => [...server.rootFolder.descendants])
@@ -433,10 +485,10 @@ return Store;
     const deleted = hdr => !!(hdr.flags & Ci.nsMsgMessageFlags.IMAPDeleted);
 
     // Retrouve des mails par leur identifiant, quel que soit leur dossier actuel.
-    async function locate(win, mids, current, job) {
+    async function locate(win, mids, current, job, archivesFirst = false) {
       const missing = new Set(mids);
       const found = new Map();
-      for (const folder of searchedFolders(current, true)) {
+      for (const folder of searchedFolders(current, true, archivesFirst)) {
         if (!missing.size || job.stopped) {
           break;
         }
@@ -505,8 +557,14 @@ return Store;
 
     const folderLabel = uri => {
       const folder = folderByURI(uri);
-      return folder?.localizedName || folder?.prettyName || Store.folderName(uri);
+      const name = folder?.localizedName || folder?.prettyName || Store.folderName(uri);
+      // Archives rangées par année ou par mois : « 2026 » seul ne dirait pas où c'est.
+      return /^\d{4}(-\d\d)?$/.test(name) && folder?.parent && !folder.parent.isServer
+        ? `${folderLabel(folder.parent.URI)} / ${name}` : name;
     };
+
+    // Mails que le module est en train de déplacer lui-même, avec une échéance.
+    const expected = new Map();
 
     // Après un déplacement : note le nouveau dossier et met à jour la liste des mails liés.
     function followMoved(mids, dest) {
@@ -1160,6 +1218,9 @@ return Store;
       const warning = doc.querySelector("#tm-panel .tm-warning");
       warning.hidden = !settings.backupError;
       warning.title = settings.backupError || "";
+      const notice = doc.querySelector("#tm-panel .tm-notice");
+      notice.hidden = !settings.notice;
+      notice.textContent = settings.notice ? `${settings.notice} ✕` : "";
 
       const visible = Store.sort(
         Store.filter(tasks, settings, { view, state: stateFilter, folder, mids, text: search, today: today() }), settings);
@@ -1370,7 +1431,9 @@ return Store;
         } });
       const warning = make(doc, "button", { className: "tm-btn tm-warning", hidden: true,
         textContent: "⚠ Sauvegarde automatique en échec", onclick: () => send({ type: "settings" }) });
-      pane.append(title, head, warning, views, filterText, banner, wide, list);
+      const notice = make(doc, "button", { className: "tm-btn tm-notice", hidden: true, title: "Fermer ce message",
+        onclick: () => send({ type: "dismiss" }) });
+      pane.append(title, head, warning, notice, views, filterText, banner, wide, list);
       // Le panneau suit le dossier et la sélection ; le filtre reste actif d'un dossier à l'autre.
       win.addEventListener("folderURIChanged", () => win.setTimeout(() => {
         if (!panes.has(win)) {
@@ -1547,6 +1610,39 @@ return Store;
             render(win);
             refreshColors(win);
             refreshPlaces(win);
+          }
+        },
+        async locateMails(mids, archivesFirst) {
+          const win = [...panes.keys()][0];
+          if (!win) {
+            throw new ExtensionUtils.ExtensionError("Aucune fenêtre de courrier ouverte");
+          }
+          const { Trash, Junk, Drafts, Templates, Queue } = Ci.nsMsgFolderFlags;
+          const found = await locate(win, mids, null, { stopped: false }, archivesFirst);
+          return [...found].map(([mid, hdr]) => ({
+            mid,
+            id: extension.messageManager.convert(hdr).id,
+            uri: hdr.folder.URI,
+            place: isArchive(hdr.folder) ? "archive"
+              : hdr.folder.isSpecialFolder(Trash | Junk | Drafts | Templates | Queue, true) ? "aside" : "",
+          }));
+        },
+        // Où remettre un mail archivé : son dossier d'origine s'il existe encore, sinon la boîte de réception.
+        async returnFolder(current, origin) {
+          const { Inbox, Trash, Virtual } = Ci.nsMsgFolderFlags;
+          let folder = folderByURI(origin);
+          if (!folder?.parent || folder.getFlag(Virtual) || folder.isSpecialFolder(Trash, true)) {
+            const servers = [folderByURI(current)?.server, MailServices.accounts.defaultAccount?.incomingServer];
+            folder = servers.map(server => server?.rootFolder.getFolderWithFlags(Inbox)).find(Boolean);
+          }
+          return folder ? extension.folderManager.convert(folder).id : "";
+        },
+        async expectMoves(mids) {
+          for (const mid of expected.keys()) {
+            expected.set(mid, Date.now() + 10000); // la notification peut suivre de peu la fin du déplacement
+          }
+          for (const mid of mids) {
+            expected.set(mid, Date.now() + 600000);
           }
         },
         async chooseFolder(title) {

@@ -27,7 +27,9 @@ function read() {
   }
   settings.prioMax = Math.min(Math.max(settings.prioMax, settings.prioMin + 1), settings.prioMin + 100);
   settings.prioDefault = Math.min(Math.max(settings.prioDefault, settings.prioMin), settings.prioMax);
-  settings.highFirst = $("highFirst").checked;
+  for (const key of ["highFirst", "archive", "single"]) {
+    settings[key] = $(key).checked;
+  }
 }
 
 function draw() {
@@ -67,7 +69,9 @@ function draw() {
   for (const key of ["prioMin", "prioMax", "prioDefault"]) {
     $(key).value = settings[key];
   }
-  $("highFirst").checked = settings.highFirst;
+  for (const key of ["highFirst", "archive", "single"]) {
+    $(key).checked = settings[key];
+  }
 }
 
 async function init() {

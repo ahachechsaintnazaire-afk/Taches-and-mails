@@ -14,6 +14,8 @@ var Store = {
     prioMax: 10,
     prioDefault: 5,
     highFirst: true,
+    archive: true, // archiver les mails d'une tâche terminée
+    single: true, // un mail ne peut être lié qu'à une tâche
     report: {
       to: "",
       cc: "",
@@ -106,7 +108,31 @@ var Store = {
     });
   },
 
+  // Mails qu'une action voudrait lier alors qu'une autre tâche les a déjà : [{ mail, task }].
+  refused(tasks, a, s) {
+    if (!s.single || !["add", "link"].includes(a.type)) {
+      return [];
+    }
+    return (a.mails || []).flatMap(mail => {
+      const task = tasks.find(t => t.id !== a.id && t.mails.some(m => m.mid === mail.mid));
+      return task ? [{ mail, task }] : [];
+    });
+  },
+
+  // Mails à déplacer quand la tâche se termine : pas ceux dont une autre tâche encore active a besoin.
+  archivable(tasks, task, s) {
+    const active = tasks.filter(t => t !== task && !this.isClosed(t, s));
+    return task.mails.filter(m => !active.some(t => t.mails.some(x => x.mid === m.mid)));
+  },
+
   apply(tasks, a, s, now = Date.now()) {
+    const refused = this.refused(tasks, a, s).map(r => r.mail);
+    if (refused.length) {
+      a = { ...a, mails: a.mails.filter(m => !refused.includes(m)) };
+      if (a.type === "add" && !a.title && !a.mails.length) {
+        return tasks;
+      }
+    }
     const list = structuredClone(tasks);
     const task = list.find(t => t.id === a.id);
     const link = (t, mails) => {
@@ -135,6 +161,21 @@ var Store = {
       for (const t of list) {
         if (t.folder === a.from || t.folder.startsWith(`${a.from}/`)) {
           t.folder = a.to + t.folder.slice(a.from.length);
+        }
+        for (const m of t.mails) {
+          if (m.from === a.from || m.from?.startsWith(`${a.from}/`)) {
+            m.from = a.to + m.from.slice(a.from.length);
+          }
+        }
+      }
+    } else if (a.type === "origin") {
+      // Dossier d'origine des mails archivés, pour pouvoir les y remettre ; vide une fois remis.
+      for (const m of list.flatMap(t => t.mails)) {
+        const item = a.items.find(x => x.mid === m.mid);
+        if (item?.from) {
+          m.from = item.from;
+        } else if (item) {
+          delete m.from;
         }
       }
     } else if (a.type === "collapse") {

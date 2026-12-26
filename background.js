@@ -1,6 +1,7 @@
 "use strict";
 let queue = Promise.resolve();
 let pushQueue = Promise.resolve();
+let notice = ""; // message affiché dans le panneau, jusqu'au clic
 const today = () => new Date().toLocaleDateString("sv-SE");
 
 async function load() {
@@ -14,7 +15,7 @@ function push() {
   pushQueue = pushQueue.catch(console.error).then(async () => {
     const { tasks, settings } = await load();
     const { backup } = await browser.storage.local.get({ backup: {} });
-    await browser.taskPane.show(tasks, { ...settings, backupError: backup.folder ? backup.error || "" : "" });
+    await browser.taskPane.show(tasks, { ...settings, backupError: backup.folder ? backup.error || "" : "", notice });
   });
   return pushQueue;
 }
@@ -175,7 +176,119 @@ async function handle(action) {
       subject, body, isPlainText: false });
   } else {
     const { tasks, settings } = await load();
-    await browser.storage.local.set({ tasks: Store.apply(tasks, action, settings) });
+    const after = Store.apply(tasks, action, settings);
+    const refused = Store.refused(tasks, action, settings);
+    if (refused.length) {
+      say(refused.map(({ mail, task }) => `« ${mail.subject} » est déjà lié à la tâche « ${task.title} ».`).join("\n"));
+    }
+    await browser.storage.local.set({ tasks: after });
+    // La tâche vient d'être terminée ou réactivée : ses mails suivent.
+    const closed = list => list.some(t => t.id === action.id && Store.isClosed(t, settings));
+    if (action.type === "update" && closed(tasks) !== closed(after)) {
+      moves = moves.then(() => moveMails(action.id)).catch(console.error);
+    }
+  }
+}
+
+function say(text) {
+  notice = text;
+  push().catch(console.error);
+}
+
+const enqueue = action => (queue = queue.then(() => handle(action)).catch(console.error));
+
+// Déplacements de mails : un à la fois, sans bloquer le panneau.
+let moves = Promise.resolve();
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const limit = (promise, ms) => Promise.race([promise,
+  wait(ms).then(() => { throw new Error("Thunderbird n'a pas répondu à temps"); })]);
+
+// En IMAP, un mail tout juste déplacé met quelques secondes à réapparaître.
+// « archivesFirst » : si un mail existe en double, prendre d'abord l'exemplaire archivé.
+async function findMails(mids, archivesFirst = false) {
+  let found = [];
+  for (let i = 0; i < 5; i++) {
+    found = await browser.taskPane.locateMails(mids, archivesFirst);
+    if (found.length === mids.length) {
+      break;
+    }
+    await wait(3000);
+  }
+  return found;
+}
+
+// Met les mails d'une tâche en accord avec son état actuel : archivés si elle est terminée,
+// remis dans leur dossier d'origine sinon.
+async function moveMails(id) {
+  await queue;
+  const { tasks, settings } = await load();
+  const task = tasks.find(t => t.id === id);
+  if (!task) {
+    return;
+  }
+  const closed = Store.isClosed(task, settings);
+  const mails = !closed ? task.mails.filter(m => m.from || settings.archive)
+    : settings.archive ? Store.archivable(tasks, task, settings) : [];
+  if (!mails.length) {
+    return;
+  }
+  const origins = new Map(mails.map(m => [m.mid, m.from || ""]));
+  const mids = [...origins.keys()];
+  const problems = [];
+  const found = await findMails(mids, !closed);
+  await browser.taskPane.expectMoves(mids);
+  try {
+    if (closed) {
+      const todo = found.filter(f => !f.place);
+      // Noté avant le déplacement : si Thunderbird est coupé au milieu, l'origine n'est pas perdue.
+      await enqueue({ type: "origin", items: found.filter(f => !f.place || (f.place === "archive" && !origins.get(f.mid)))
+        .map(f => ({ mid: f.mid, from: f.uri })) });
+      if (todo.length) {
+        await limit(browser.messages.archive(todo.map(f => f.id)), 180000);
+        const before = new Map(todo.map(f => [f.mid, f.uri]));
+        const left = (await findMails([...before.keys()])).filter(f => f.uri === before.get(f.mid)).length;
+        if (left) {
+          problems.push(`${left} mail(s) non archivé(s). Vérifiez les archives dans les paramètres du compte, `
+            + "« Copies et dossiers ».");
+        }
+      }
+    } else {
+      const done = [];
+      const groups = new Map();
+      for (const f of found) {
+        const origin = origins.get(f.mid);
+        // Seuls les mails encore dans les archives reviennent : ceux rangés ailleurs depuis y restent.
+        if (f.place !== "archive" || f.uri === origin) {
+          done.push(f.mid);
+          continue;
+        }
+        const target = await browser.taskPane.returnFolder(f.uri, origin);
+        groups.set(target, [...(groups.get(target) || []), f]);
+      }
+      for (const [target, list] of groups) {
+        try {
+          if (!target) {
+            throw new Error("aucune boîte de réception");
+          }
+          await limit(browser.messages.move(list.map(f => f.id), target), 180000);
+          done.push(...list.map(f => f.mid));
+        } catch (error) {
+          problems.push(`${list.length} mail(s) resté(s) dans les archives (${error.message}).`);
+        }
+      }
+      await enqueue({ type: "origin", items: done.map(mid => ({ mid, from: "" })) });
+    }
+    const missing = mids.length - found.length;
+    if (missing) {
+      problems.push(`${missing} mail(s) introuvable(s).`);
+    }
+  } catch (error) {
+    problems.push(`${closed ? "Archivage" : "Retour des mails"} interrompu : ${error.message}.`);
+  } finally {
+    await browser.taskPane.expectMoves([]);
+  }
+  if (problems.length) {
+    say(`Tâche « ${task.title} » : ${problems.join(" ")}`);
   }
 }
 
@@ -189,7 +302,11 @@ browser.taskPane.onAction.addListener(action => {
     }
     return;
   }
-  queue = queue.then(() => handle(action)).catch(console.error);
+  if (action.type === "dismiss") {
+    say("");
+    return;
+  }
+  enqueue(action);
 });
 browser.storage.onChanged.addListener(changes => {
   push().catch(console.error);
