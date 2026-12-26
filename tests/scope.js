@@ -12,6 +12,7 @@ assert.equal(edited.color, "#3b82f6");
 assert.equal(edited.colorMails, true);
 assert.deepEqual(edited.mails, task.mails);
 assert.equal(Store.scope(undefined), "linked");
+assert.equal(Store.scope("thread"), "linked");
 assert.equal(Store.color("bad"), "#64748b");
 const me = new Set(["me@example.test"]);
 assert.deepEqual(Store.contacts(["Alice@EXAMPLE.TEST"], ["me@example.test", "copie@example.test"], me), ["alice@example.test"]);
@@ -48,8 +49,6 @@ let code = fs.readFileSync(__dirname + "/../api/implementation.js", "utf8");
 code = code.replace("    return {\n      taskPane: {", "    globalThis.exposed = { findConversations, colorRows, setData(t, s) { tasks=t; settings=s; }, colorCache, scopeKey };\n    return {\n      taskPane: {");
 eval(code + ";new taskPane().getAPI({extension:{}});");
 (async () => {
-  const thread = await exposed.findConversations(win, {...task, scope:"thread"}, inbox, {});
-  assert.deepEqual(thread.map(h=>h.messageId).sort(), ["a","b"]);
   const person = await exposed.findConversations(win, edited, inbox, {});
   assert.deepEqual(person.map(h=>h.messageId).sort(), ["a","b","c","f"]);
   const outgoing = await exposed.findConversations(win, {...edited,mails:[{mid:"b",author:"me@example.test"}]}, inbox, {});

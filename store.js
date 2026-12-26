@@ -32,7 +32,8 @@ var Store = {
   },
 
   scope(value) {
-    return ["linked", "thread", "person"].includes(value) ? value : "linked";
+    // « thread » (conversations, versions 1.5.7 et 1.6.0) n'existe plus : retour aux mails liés.
+    return value === "person" ? value : "linked";
   },
 
   color(value) {

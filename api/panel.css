@@ -7,31 +7,35 @@
 #tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }
 #tm-panel .tm-search { flex: none; margin: 0 2px; }
 #tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }
-#tm-panel .tm-task { border: 1px solid var(--tm-border); border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 7px; padding: 3px 4px; margin: 0 0 5px; background: var(--tm-soft); }
-#tm-panel .tm-task.open { padding-bottom: 7px; }
-#tm-panel .tm-task.tm-active { border-color: var(--tm-task-color, #64748b); background: color-mix(in srgb, var(--tm-task-color) 10%, transparent); }
+#tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }
+#tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }
+#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); }
 #tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
-#tm-panel .tm-line { cursor: pointer; min-height: 29px; flex-wrap: wrap; }
-#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 5%, transparent); border-radius: 4px; }
-#tm-panel .tm-title { flex: 1; min-width: 4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+/* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */
+#tm-panel .tm-line { cursor: pointer; min-height: 25px; }
+#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 4px; }
+#tm-panel .tm-title { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 #tm-panel .done .tm-title { text-decoration: line-through; opacity: .6; }
 #tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }
 #tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }
 #tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
-#tm-panel .tm-filter { min-width: 2.4em; font-weight: 600; background: var(--tm-soft); border-color: var(--tm-border); }
+#tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }
 #tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }
 #tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }
 #tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-wide[hidden] { display: none; }
 #tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }
-#tm-panel .tm-wide { flex: none; display: grid; gap: 3px; padding: 6px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }
+#tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }
+#tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }
+#tm-panel .tm-card-options input { accent-color: var(--tm-task-color); }
 #tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }
 #tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }
 #tm-panel .tm-palette { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }
 #tm-panel .tm-swatch { appearance: none !important; box-sizing: border-box !important; flex: 0 0 22px !important; width: 22px !important; min-width: 22px !important; max-width: 22px !important; height: 22px !important; min-height: 22px !important; max-height: 22px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--tm-border); border-radius: 50%; color: white; font-weight: bold; cursor: pointer; margin: 0; padding: 0; }
 #tm-panel .tm-swatch[aria-pressed=true] { outline: 2px solid CanvasText; outline-offset: 2px; }
-#tm-panel .tm-badge { text-align: start; color: inherit; opacity: .8; font-size: .85em; font-weight: 500; white-space: nowrap; padding: 2px 0; }
-#tm-panel .tm-state { font-size: .85em; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 6em; }
-#tm-panel .tm-date { font-size: .8em; opacity: .85; }
+#tm-panel .tm-badge { flex: none; min-width: 1.7em; text-align: center; color: white; font-weight: bold; border-radius: 3px; }
+#tm-panel .tm-state { flex: none; width: 4em; font-size: .88em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tm-panel .tm-date { flex: none; font-size: .88em; opacity: .85; }
+#tm-panel .soon, #tm-panel .late { opacity: 1; }
 #tm-panel .soon { color: #d97706; font-weight: bold; }
 #tm-panel .late { color: #e0393e; font-weight: bold; }
 #tm-panel .tm-field { margin: 5px 0; }
@@ -52,36 +56,8 @@
 #threadTree [data-tm-colored] { box-shadow: inset 4px 0 var(--tm-mail-color); }
 #threadTree [data-tm-colored]:not(.selected):not([aria-selected=true]):not(:hover) { background-color: color-mix(in srgb, var(--tm-mail-color) 13%, transparent) !important; }
 #tm-panel .tm-heading { font-weight: 700; font-size: 1em; padding: 2px 3px; }
-/* Garder le titre et l'enveloppe alignés. Les options passent sous les
-   métadonnées si la largeur de la colonne des dossiers est insuffisante. */
-#tm-panel .tm-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; padding: 2px; }
-#tm-panel .tm-line .tm-title { grid-column: 1; grid-row: 1; min-width: 0; }
-#tm-panel .tm-line .tm-filter { grid-column: 2; grid-row: 1; justify-self: end; }
-#tm-panel .tm-subline { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 3px 12px; min-width: 0; }
-#tm-panel .tm-meta, #tm-panel .tm-card-options { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
-#tm-panel .tm-meta { gap: 1px 9px; }
-#tm-panel .tm-meta .tm-state { max-width: 100%; }
-#tm-panel .tm-card-options { gap: 1px 13px; cursor: default; }
-#tm-panel .tm-card-options .tm-check { cursor: pointer; gap: 5px; font-size: .88em; min-width: 0; min-height: 20px; padding: 1px 0; overflow-wrap: anywhere; }
-#tm-panel .tm-card-options input { cursor: pointer; accent-color: var(--tm-task-color); }
-#tm-panel .tm-card-options input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-/* Colonne étroite : aligner « Colorer » sur la priorité et conserver
-   les deux modes de recherche côte à côte quand ils tiennent. */
-#tm-panel .tm-line { container: tm-line / inline-size; }
-@container tm-line (max-width: 22.5em) {
-  #tm-panel .tm-card-options { display: contents; }
-  #tm-panel .tm-meta { order: -2; flex: 1 1 calc(100% - 6em); }
-  #tm-panel .tm-card-options .tm-check:last-child { order: -1; }
-  #tm-panel .tm-subline { column-gap: 8px; }
-}
-@container tm-line (max-width: 15.7em) {
-  #tm-panel .tm-card-options .tm-check:not(:last-child) { flex-basis: 100%; }
-}
 #threadTree [data-tm-colored] > td:first-child { box-shadow: inset 3px 0 var(--tm-mail-color); }
-
 #tm-panel .tm-check[hidden] { display: none !important; }
-
 #tm-panel .tm-mail.tm-mail-painted { border-inline-start: 3px solid var(--tm-task-color); background: color-mix(in srgb, var(--tm-task-color) 13%, transparent); }
-
-#tm-panel .tm-scope-error { color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }
+#tm-panel .tm-scope-error { flex-basis: 100%; color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }
 #tm-panel .tm-scope-error[hidden] { display: none; }

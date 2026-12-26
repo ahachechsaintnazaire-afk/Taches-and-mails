@@ -15,10 +15,10 @@ Choisissez « Tous les dossiers » et « Tous états » dans les deux menus, pui
 Le filtre ✉ est sans doute actif. Cliquez sur le bandeau bleu du panneau pour tout réafficher.
 
 **Le filtre ✉ montre moins de mails que le nombre indiqué.**
-Il ne montre que les mails du dossier en cours. Les autres sont rangés ailleurs : cochez « Élargir aux conversations » ou ouvrez-les depuis la fiche de la tâche.
+Il ne montre que les mails du dossier en cours. Les autres sont rangés ailleurs : cochez « Tous les correspondants » ou ouvrez-les depuis la fiche de la tâche.
 
-**Il manque des mails dans une conversation élargie.**
-Un dossier que Thunderbird n'a encore jamais ouvert peut être ignoré. Ouvrez-le une fois, puis décochez et recochez « Élargir aux conversations ».
+**Il manque des mails avec « Tous les correspondants ».**
+Un dossier que Thunderbird n'a encore jamais ouvert peut être ignoré. Ouvrez-le une fois, puis décochez et recochez la case.
 
 **Cliquer sur un mail lié ne fait rien.**
 Le mail a probablement été supprimé, ou son dossier n'est plus accessible dans Thunderbird.

@@ -11,8 +11,9 @@ La tâche est rattachée au dossier affiché à ce moment-là.
 
 ## Lire la liste
 
-Chaque tâche montre son titre, le nombre de mails liés (✉), la priorité, l'état et l'échéance. En dessous, trois cases règlent [l'affichage de ses mails](Mails-et-conversations.md#choisir-sur-chaque-tâche).
+Chaque tâche tient sur une ligne, avec de gauche à droite : le nombre de mails liés (✉), la priorité, l'état, le titre et l'échéance (jour et mois). Laissez la souris dessus pour voir le titre entier et l'année.
 
+- La couleur de la priorité va du bleu clair (peu urgent) au rouge (très urgent).
 - Le trait à gauche a la couleur de la tâche.
 - Une échéance dans les 7 jours est en orange, une échéance dépassée est en rouge.
 - Les tâches les plus urgentes sont en haut, les tâches terminées en bas.
@@ -21,8 +22,9 @@ Chaque tâche montre son titre, le nombre de mails liés (✉), la priorité, l'
 
 Cliquez sur la ligne pour ouvrir la fiche, et cliquez de nouveau pour la refermer. Les modifications sont enregistrées toutes seules.
 
-<img src="images/fiche-tache.png" alt="La fiche d'une tâche ouverte" width="220">
+<img src="images/fiche-tache.png" alt="La fiche d'une tâche ouverte" width="290">
 
+- **Mails** : deux cases règlent [l'affichage de ses mails](Mails-et-conversations.md).
 - **Couleur** : choisissez-en une parmi 24. Pour colorer aussi les mails, cochez « Colorer ».
 - **État** : choisir un état terminé, comme « fait », remplit la date de réalisation. À l'inverse, saisir une date de réalisation termine la tâche.
 - **Ranger ici** : rattache la tâche au dossier affiché. Le bouton n'apparaît que si la tâche est dans un autre dossier.

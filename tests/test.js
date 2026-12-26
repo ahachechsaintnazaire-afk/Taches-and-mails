@@ -92,8 +92,8 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.equal(tasks[0].mails.length, 2); assert.equal(tasks[0].folder, "imap://x/INBOX");
   d.querySelector(".tm-line").click(); assert.ok(tasks[0].open);
   assert.equal(d.querySelectorAll(".tm-swatch").length, 24);
-  assert.equal(d.querySelector(".tm-badge").textContent, "Priorité 5");
-  assert.equal(d.querySelector(".tm-badge").style.backgroundColor, "");
+  assert.equal(d.querySelector(".tm-badge").textContent, "5");
+  assert.notEqual(d.querySelector(".tm-badge").style.backgroundColor, "");
   d.querySelector('[aria-label="Couleur Bleu pastel"]').click();
   assert.equal(tasks[0].color, "#93c5fd");
   assert.equal(d.querySelector('[aria-label="Couleur Bleu pastel"]').getAttribute("aria-pressed"), "true");
@@ -125,34 +125,29 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.equal(filterWrites, beforeWrites);
   // L'onglet ne change pas : aucun tabmail.openTab n'existe dans ce mock.
   const panel = d.querySelector("#tm-panel");
-  d.querySelector(".tm-thread").click();
+  d.querySelector(".tm-person").click();
   assert.equal(openedViews.length, 1);
-  assert.equal(tasks[0].scope, "thread");
-  assert.ok(d.querySelector(".tm-thread").checked);
+  assert.equal(tasks[0].scope, "person");
+  assert.ok(d.querySelector(".tm-person").checked);
   // Un événement de sélection du dossier d'origine pendant le rafraîchissement ne quitte pas la vue.
   folderEvents.select();
   await api.show(tasks, S);
-  assert.ok(d.querySelector(".tm-thread").checked);
+  assert.ok(d.querySelector(".tm-person").checked);
   assert.equal(d.querySelector("#tm-panel"), panel);
   assert.equal(win.paneLayout.folderPaneSplitter.isDisabled, false);
-  d.querySelector(".tm-person").click();
-  assert.equal(openedViews.length, 2);
-  assert.equal(tasks[0].scope, "person");
-  assert.ok(d.querySelector(".tm-person").checked);
-  assert.ok(!d.querySelector(".tm-thread").checked);
   d.querySelector(".tm-person").click();
   assert.equal(tasks[0].scope, "linked");
   assert.equal(restoredFolders, 1);
   assert.equal(win.gFolder.URI, "imap://x/INBOX");
   assert.equal(filterApplied.length, 1);
-  d.querySelector(".tm-thread").click();
+  d.querySelector(".tm-person").click();
   win.folderTree.selectedRow = {uri: "imap://x/Archive"};
   folderEvents.select();
   assert.equal(win.gFolder.URI, "imap://x/Archive");
-  assert.ok(!d.querySelector(".tm-thread").checked);
+  assert.ok(!d.querySelector(".tm-person").checked);
   assert.equal(filterApplied.length, 1);
   d.querySelector(".tm-person").click();
-  assert.equal(openedViews.length, 4);
+  assert.equal(openedViews.length, 3);
   d.querySelector(".tm-banner").click();
   assert.equal(filterApplied, null);
   assert.equal(win.gFolder.URI, "imap://x/Archive");
@@ -229,16 +224,15 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
     win.gViewWrapper.openSynthetic(state.syntheticView);
   };
   d.querySelector(".tm-filter").click();
-  d.querySelector(".tm-thread").click();
+  d.querySelector(".tm-person").click();
   assert.equal(nativeRestores, 1);
   assert.equal(defaultRestores, 0);
   assert.deepEqual(win.threadPane.columns.map(c => c.hidden), [false, false, true]);
   assert.deepEqual(win.threadPane.columns.map(c => c.ordinal), [1, 2, 3]);
-  assert.ok(d.querySelector(".tm-thread").checked);
+  assert.ok(d.querySelector(".tm-person").checked);
   assert.ok(d.querySelector(".tm-scope-error").hidden);
   assert.equal(win.paneLayout.folderPaneSplitter.isDisabled, false);
-  d.querySelector(".tm-person").click();
-  assert.equal(nativeRestores, 2);
+  assert.equal(nativeRestores, 1);
   assert.equal(defaultRestores, 0);
   assert.ok(d.querySelector(".tm-person").checked);
   // Recocher la couleur doit aussi repeindre les résultats non liés, sans
@@ -254,7 +248,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   for (const count of [2, 0, 2, 0]) {
     d.querySelector(".tm-paint").click();
     assert.equal(tree.querySelectorAll("[data-tm-colored]").length, count);
-    assert.equal(nativeRestores, 2);
+    assert.equal(nativeRestores, 1);
     assert.ok(d.querySelector(".tm-person").checked);
   }
   tree.remove();
@@ -297,9 +291,11 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   drop(d.querySelector(".tm-list"), { "text/x-moz-message": ["m3"] });
   drop(d.querySelector(".tm-list"), { "text/x-moz-message": ["m4"] });
   assert.equal(cards().length, 2);
-  assert.ok(cards().every(card => card.querySelectorAll(".tm-card-options input").length === 3));
-  assert.ok(tasks.every(t => !t.open));
-  // Préparer le mode de la première tâche sans ouvrir sa fiche ni filtrer.
+  // Repliée : une ligne sans case. Dépliée : les deux réglages.
+  assert.equal(d.querySelectorAll(".tm-card-options").length, 0);
+  tasks = tasks.map(t => ({ ...t, open: true })); await api.show(tasks, S);
+  assert.ok(cards().every(card => card.querySelectorAll(".tm-card-options input").length === 2));
+  // Préparer le mode de la première tâche sans filtrer.
   const startViews = openedViews.length;
   flip(0, "person");
   assert.ok(d.querySelector(".tm-banner").hidden);
@@ -313,33 +309,30 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   const bannerText = d.querySelector(".tm-banner").textContent;
   // Une réponse du stockage antérieure au clic ne doit pas annuler le choix.
   delayScope = true;
-  flip(1, "thread");
+  flip(1, "person");
   await api.show(tasks, S);
-  assert.ok(option(1, "thread").checked);
-  assert.ok(!option(1, "person").checked);
+  assert.ok(option(1, "person").checked);
   delayScope = false;
   tasks = Store.apply(tasks, delayedScope, S);
   await api.show(tasks, S);
-  flip(1, "person");
   assert.equal(tasks[1].scope, "person");
-  assert.ok(!option(1, "thread").checked);
   flip(1, "person");
   assert.equal(tasks[1].scope, "linked");
   assert.equal(win.gViewWrapper, activeWrapper);
   assert.equal(d.querySelector(".tm-banner").textContent, bannerText);
   assert.equal(openedViews.length, startViews + 1);
   assert.ok(top("person").checked);
-  assert.ok(tasks.every(t => !t.open));
   flip(1, "paint");
   assert.ok(option(1, "paint").checked);
   assert.ok(!option(0, "paint").checked && !top("paint").checked);
   // Les deux emplacements reflètent le même réglage, dans les deux sens.
-  flip(0, "thread");
-  assert.ok(top("thread").checked && !top("person").checked);
-  assert.ok(option(0, "thread").checked && !option(0, "person").checked);
+  flip(0, "person");
+  assert.ok(!top("person").checked);
+  flip(0, "person");
+  assert.ok(top("person").checked && option(0, "person").checked);
   assert.equal(openedViews.length, startViews + 2);
-  top("thread").click();
-  assert.ok(!option(0, "thread").checked);
+  top("person").click();
+  assert.ok(!option(0, "person").checked);
   assert.equal(tasks[0].scope, "linked");
   assert.equal(filterApplied.length, 1);
   flip(0, "paint");
@@ -348,9 +341,10 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.ok(!option(0, "paint").checked && option(1, "paint").checked);
   d.querySelector(".tm-banner").click();
   assert.equal(filterApplied, null);
+  d.querySelector(".tm-collapse").click();
   assert.ok(tasks.every(t => !t.open));
   cards()[0].querySelector(".tm-line").click();
-  assert.equal(cards()[0].querySelectorAll('input[type="checkbox"]').length, 3);
+  assert.equal(cards()[0].querySelectorAll('input[type="checkbox"]').length, 2);
   assert.equal(cards()[0].querySelectorAll(".tm-swatch").length, 24);
   console.log("TOUT OK");
 })().catch(e => { console.error(e); process.exit(1); });

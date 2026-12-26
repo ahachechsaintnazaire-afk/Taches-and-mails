@@ -12,7 +12,7 @@
 | --- | --- |
 | [Installer et mettre à jour](Installation.md) | Première installation, mise à jour, désinstallation |
 | [Gérer ses tâches](Taches.md) | Créer, modifier, classer et filtrer les tâches |
-| [Retrouver les mails d'une tâche](Mails-et-conversations.md) | Bouton ✉, conversations, correspondants, couleurs, colonne « Tâches » |
+| [Retrouver les mails d'une tâche](Mails-et-conversations.md) | Bouton ✉, correspondants, couleurs, colonne « Tâches » |
 | [Rapport et transfert à un collègue](Rapport-et-transfert.md) | Préparer un point sur les tâches, transmettre une tâche |
 | [Réglages](Reglages.md) | États, priorités, modèle du rapport, sauvegarde automatique |
 | [Où sont stockées les données ?](Donnees-et-sauvegarde.md) | Emplacement, contenu, sauvegarde, changement d'ordinateur |
@@ -26,4 +26,4 @@
 4. Cliquez sur ✉ pour n'afficher que les mails de la tâche dans le dossier en cours.
 5. Choisissez un dossier de sauvegarde automatique, avec ⚙.
 
-Ce wiki décrit la version 1.6.0 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».
+Ce wiki décrit la version 1.7.0 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».
