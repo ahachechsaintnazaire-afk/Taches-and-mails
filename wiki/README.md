@@ -26,4 +26,4 @@
 4. Cliquez sur ✉ pour n'afficher que les mails de la tâche, tous dossiers confondus.
 5. Choisissez un dossier de sauvegarde automatique, avec ⚙.
 
-Ce wiki décrit la version 1.7.1 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».
+Ce wiki décrit la version 1.7.2 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».

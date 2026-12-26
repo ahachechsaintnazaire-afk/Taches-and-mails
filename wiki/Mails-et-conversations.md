@@ -20,7 +20,7 @@ Pour tout réafficher, cliquez sur le bandeau bleu, de nouveau sur ✉, ou sur u
 
 ## Tous les correspondants
 
-Quand le filtre est actif, cochez **Tous les correspondants**, sous le bandeau bleu. La liste affiche tous les mails que les correspondants des mails liés vous ont envoyés, et tous ceux que vous leur avez envoyés, même avec un autre objet, y compris vos réponses envoyées et les mails rangés dans d'autres dossiers.
+Quand le filtre est actif, cochez **Tous les correspondants**, sous le bandeau bleu. La liste affiche tous les mails où un correspondant des mails liés est expéditeur ou destinataire, même avec un autre objet, y compris vos réponses envoyées et les mails rangés dans d'autres dossiers.
 
 ![Tous les mails échangés avec le correspondant d'une tâche](images/correspondants.png)
 

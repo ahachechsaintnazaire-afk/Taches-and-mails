@@ -421,12 +421,6 @@ return Store;
       return new Set([...MailServices.accounts.allIdentities].map(i => i.email?.trim().toLowerCase()).filter(Boolean));
     }
 
-    // Correspondants d'un mail : son expéditeur, ou ses destinataires directs si c'est moi qui l'ai envoyé.
-    function correspondents(hdr, own) {
-      const sent = hdr.folder?.isSpecialFolder(Ci.nsMsgFolderFlags.SentMail, true);
-      return Store.contacts(sent ? [] : addresses(hdr.author), addresses(hdr.recipients), own);
-    }
-
     function openDatabase(folder) {
       try {
         return folder.msgDatabase;
@@ -568,7 +562,8 @@ return Store;
         return [...found.values()];
       }
       const own = ownAddresses();
-      const contacts = new Set([...found.values()].flatMap(hdr => correspondents(hdr, own)));
+      const contacts = new Set([...found.values()].flatMap(hdr =>
+        Store.contacts(addresses(hdr.author), addresses(hdr.recipients), own)));
       // Les anciens liens conservent au moins l'expéditeur si le message a disparu.
       for (const mail of task.mails.filter(m => !found.has(m.mid))) {
         Store.contacts(addresses(mail.author), [], own).forEach(a => contacts.add(a));
@@ -583,7 +578,8 @@ return Store;
         let used = false;
         let start = Date.now();
         for (const hdr of db.enumerateMessages()) {
-          if (!found.has(hdr.messageId) && !deleted(hdr) && correspondents(hdr, own).some(a => contacts.has(a))) {
+          if (!found.has(hdr.messageId) && !deleted(hdr) &&
+              [...addresses(hdr.author), ...addresses(hdr.recipients)].some(a => contacts.has(a))) {
             found.set(hdr.messageId, hdr);
             used = true;
           }
