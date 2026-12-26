@@ -27,6 +27,7 @@ Cliquez sur la ligne pour ouvrir la fiche, et cliquez de nouveau pour la referme
 - **Mails** : deux cases règlent [l'affichage de ses mails](Mails-et-conversations.md).
 - **Couleur** : choisissez-en une parmi 24. Pour colorer aussi les mails, cochez « Colorer ».
 - **État** : choisir un état terminé, comme « fait », remplit la date de réalisation. À l'inverse, saisir une date de réalisation termine la tâche.
+- **Dossier** : celui où la tâche est rangée, utile pour la vue « Ce dossier ». Ses mails peuvent se trouver ailleurs : ils sont regroupés par dossier en bas de la fiche.
 - **Ranger ici** : rattache la tâche au dossier affiché. Le bouton n'apparaît que si la tâche est dans un autre dossier.
 - **✕** à côté d'un mail : retire le lien. Le mail n'est pas supprimé.
 - **Supprimer la tâche** : une confirmation est demandée. Les mails restent en place.
@@ -52,7 +53,7 @@ Le second menu filtre par état. « En cours » masque les tâches terminées.
 ## Tâches et dossiers
 
 - Si vous renommez ou déplacez un dossier dans Thunderbird, ses tâches suivent.
-- Si vous déplacez ensemble tous les mails liés à une tâche, la tâche suit aussi. Si vous n'en déplacez qu'une partie, elle reste où elle est.
+- Si vous déplacez des mails liés, la tâche les suit quand il n'en reste plus aucun dans son dossier. Tant qu'il en reste un, elle ne bouge pas.
 - Mettre des mails à la corbeille ne déplace pas la tâche.
 
 ## Le panneau

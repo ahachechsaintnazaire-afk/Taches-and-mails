@@ -124,9 +124,10 @@ var Store = {
       link(t, a.mails);
       list.push(t);
     } else if (a.type === "moved") {
-      // La tâche suit ses mails si tous ceux qui sont liés quittent son dossier ensemble.
+      // La tâche suit ses mails quand le dernier d'entre eux quitte son dossier (« stay » : ceux qui y restent).
       for (const t of list) {
-        if (t.folder === a.from && t.mails.length && t.mails.every(m => a.mids.includes(m.mid))) {
+        if (t.folder === a.from && t.mails.some(m => a.mids.includes(m.mid)) &&
+            !t.mails.some(m => a.stay?.includes(m.mid))) {
           t.folder = a.to;
         }
       }

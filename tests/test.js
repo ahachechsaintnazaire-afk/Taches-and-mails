@@ -8,6 +8,10 @@ const old = Store.migrate([{ id: "a", title: "v1", priority: 1, done: true, mail
 assert.deepEqual([old.priority, old.state], [8, "done"]);
 let l = Store.apply([], { type: "add", title: "T", folder: "imap://x/INBOX/A", mails: [{ mid: "m1", subject: "s" }] }, S);
 assert.equal(Store.apply(l, { type: "moved", mids: ["m1"], from: l[0].folder, to: "imap://x/INBOX/B" }, S)[0].folder, "imap://x/INBOX/B");
+// Un autre mail lié reste dans le dossier : la tâche n'en bouge pas.
+assert.equal(Store.apply(l, { type: "moved", mids: ["m1"], stay: [], from: l[0].folder, to: "imap://x/INBOX/B" }, S)[0].folder, "imap://x/INBOX/B");
+const deux = Store.apply(l, { type: "link", id: l[0].id, mails: [{ mid: "m2", subject: "s2" }] }, S);
+assert.equal(Store.apply(deux, { type: "moved", mids: ["m1"], stay: ["m2"], from: l[0].folder, to: "imap://x/INBOX/B" }, S)[0].folder, l[0].folder);
 assert.equal(Store.apply(l, { type: "folderMoved", from: "imap://x/INBOX", to: "imap://x/Boite" }, S)[0].folder, "imap://x/Boite/A");
 assert.equal(Store.filter(l, S, { view: "sub", folder: "imap://x/INBOX", today: "2026-12-25" }).length, 1);
 assert.equal(Store.filter(l, S, { view: "hot", today: "2026-12-25" }).length, 0);
@@ -62,10 +66,10 @@ win.paneLayout = { folderPaneSplitter: { isCollapsed: false, isDisabled: false }
 win.threadPane = { columns: [{ id: "subjectCol", ordinal: 1 }], saveSelection() {}, updateListRole() {} };
 win.messagePane = { clearAll() {} };
 global.Cc = { "@mozilla.org/timer;1": { createInstance: () => ({ initWithCallback: f => (timerFn = f), cancel() {} }) } };
-global.Ci = { nsITimer: {}, nsMsgSearchAttrib: {}, nsMsgSearchOp: {}, nsMsgViewSortType: {byDate:1}, nsMsgViewSortOrder: {descending:2} };
+global.Ci = { nsMsgFolderFlags: {}, nsMsgMessageFlags: {}, nsITimer: {}, nsMsgSearchAttrib: {}, nsMsgSearchOp: {}, nsMsgViewSortType: {byDate:1}, nsMsgViewSortOrder: {descending:2} };
 global.ChromeUtils = { importESModule: u => u.includes("Columns")
   ? { ThreadPaneColumns: { addCustomColumn: (_, p) => (column = p), refreshCustomColumn() {}, removeCustomColumn() {} } }
-  : { MailServices: { filters: { addCustomTerm: t => (term = t) }, mfn: { addListener() {}, removeListener() {} },
+  : { MailServices: { accounts: { allServers: [], allIdentities: [] }, filters: { addCustomTerm: t => (term = t) }, mfn: { addListener() {}, removeListener() {} },
       messageServiceFromURI: () => ({ messageURIToMsgHdr: u => u }) } } };
 global.Services = {
   prefs: { getIntPref: (_, v) => v, setIntPref() {}, getStringPref: (k, v) => prefs[k] ?? v, setStringPref: (k, v) => (prefs[k] = v) },
@@ -103,7 +107,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.ok(!d.querySelector(".tm-mail-painted"));
 
   d.querySelector(".tm-filter").click();
-  assert.equal(filterApplied.length, 1);
+  assert.equal(openedViews.length, 1);
   assert.ok(term.match({ messageId: "m2" }, tasks[0].id)); assert.ok(!term.match({ messageId: "zz" }, tasks[0].id));
   assert.ok(!d.querySelector(".tm-wide").hidden);
   // Un ancien snapshot ne doit pas annuler le clic, ni relancer la recherche.
@@ -126,7 +130,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   // L'onglet ne change pas : aucun tabmail.openTab n'existe dans ce mock.
   const panel = d.querySelector("#tm-panel");
   d.querySelector(".tm-person").click();
-  assert.equal(openedViews.length, 1);
+  assert.equal(openedViews.length, 2);
   assert.equal(tasks[0].scope, "person");
   assert.ok(d.querySelector(".tm-person").checked);
   // Un événement de sélection du dossier d'origine pendant le rafraîchissement ne quitte pas la vue.
@@ -137,17 +141,16 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.equal(win.paneLayout.folderPaneSplitter.isDisabled, false);
   d.querySelector(".tm-person").click();
   assert.equal(tasks[0].scope, "linked");
-  assert.equal(restoredFolders, 1);
-  assert.equal(win.gFolder.URI, "imap://x/INBOX");
-  assert.equal(filterApplied.length, 1);
+  assert.equal(openedViews.length, 3);
+  assert.match(d.querySelector(".tm-banner").textContent, /^Mails de/);
   d.querySelector(".tm-person").click();
   win.folderTree.selectedRow = {uri: "imap://x/Archive"};
   folderEvents.select();
   assert.equal(win.gFolder.URI, "imap://x/Archive");
   assert.ok(!d.querySelector(".tm-person").checked);
-  assert.equal(filterApplied.length, 1);
-  d.querySelector(".tm-person").click();
-  assert.equal(openedViews.length, 3);
+  assert.ok(d.querySelector(".tm-banner").hidden);
+  d.querySelector(".tm-filter").click();
+  assert.equal(openedViews.length, 5);
   d.querySelector(".tm-banner").click();
   assert.equal(filterApplied, null);
   assert.equal(win.gFolder.URI, "imap://x/Archive");
@@ -160,11 +163,11 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.ok(d.querySelector(".tm-person").checked);
   d.querySelector(".tm-person").click();
   assert.ok(!d.querySelector(".tm-person").checked);
-  assert.equal(win.gFolder.URI, "imap://x/Archive");
-  assert.equal(filterApplied.length, 1);
+  assert.match(d.querySelector(".tm-banner").textContent, /^Mails de/);
   assert.ok(d.querySelector(".tm-scope-error").hidden);
   assert.equal(d.querySelector("#tm-panel"), panel);
   d.querySelector(".tm-banner").click();
+  assert.equal(win.gFolder.URI, "imap://x/Archive");
   win.folderPane = nativeFolderPane;
   // Contrat de Thunderbird 162 : gDBView est un getter sans setter.
   // restoreState(), et non la méthode du wrapper de départ, crée la vue.
@@ -225,14 +228,14 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   };
   d.querySelector(".tm-filter").click();
   d.querySelector(".tm-person").click();
-  assert.equal(nativeRestores, 1);
+  assert.equal(nativeRestores, 2);
   assert.equal(defaultRestores, 0);
   assert.deepEqual(win.threadPane.columns.map(c => c.hidden), [false, false, true]);
   assert.deepEqual(win.threadPane.columns.map(c => c.ordinal), [1, 2, 3]);
   assert.ok(d.querySelector(".tm-person").checked);
   assert.ok(d.querySelector(".tm-scope-error").hidden);
   assert.equal(win.paneLayout.folderPaneSplitter.isDisabled, false);
-  assert.equal(nativeRestores, 1);
+  assert.equal(nativeRestores, 2);
   assert.equal(defaultRestores, 0);
   assert.ok(d.querySelector(".tm-person").checked);
   // Recocher la couleur doit aussi repeindre les résultats non liés, sans
@@ -248,17 +251,20 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   for (const count of [2, 0, 2, 0]) {
     d.querySelector(".tm-paint").click();
     assert.equal(tree.querySelectorAll("[data-tm-colored]").length, count);
-    assert.equal(nativeRestores, 1);
+    assert.equal(nativeRestores, 2);
     assert.ok(d.querySelector(".tm-person").checked);
   }
   tree.remove();
+  // Décocher garde une vue tous dossiers, limitée aux mails liés ; le bandeau rend le dossier.
   d.querySelector(".tm-person").click();
+  assert.equal(nativeRestores, 3);
+  assert.match(d.querySelector(".tm-banner").textContent, /^Mails de/);
+  d.querySelector(".tm-banner").click();
   assert.equal(win.gFolder.URI, "imap://x/Archive");
   assert.deepEqual(win.threadPane.columns, originalColumns);
-  assert.equal(filterApplied.length, 1);
+  assert.ok(d.querySelector(".tm-wide").hidden);
   assert.ok(d.querySelector(".tm-scope-error").hidden);
   assert.equal(d.querySelector("#tm-panel"), panel);
-  d.querySelector(".tm-banner").click();
   delete win.restoreState;
   delete Services.appinfo;
   Object.defineProperty(win, "gDBView", {value: win.gViewWrapper.dbView, writable: true, configurable: true});
@@ -279,8 +285,8 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   d.querySelector(".tm-transfer").click(); assert.equal(last.type, "transfer");
   d.querySelector(".tm-report").click(); assert.equal(last.type, "report");
   d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
-  d.querySelector(".tm-filter").click(); assert.equal(filterApplied.length, 1);
-  d.querySelector(".tm-delete").click(); assert.equal(filterApplied, null); assert.equal(tasks.length, 0);
+  d.querySelector(".tm-filter").click(); assert.ok(win.gViewWrapper.isSynthetic);
+  d.querySelector(".tm-delete").click(); assert.ok(!win.gViewWrapper.isSynthetic); assert.equal(tasks.length, 0);
   timerFn(); assert.equal(d.querySelectorAll("#tm-panel").length, 1);
   assert.ok(d.querySelector("#tm-style").textContent.includes("#tm-panel"));
   // Deux tâches repliées, dont l'une a déjà son filtre actif.
@@ -330,11 +336,11 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.ok(!top("person").checked);
   flip(0, "person");
   assert.ok(top("person").checked && option(0, "person").checked);
-  assert.equal(openedViews.length, startViews + 2);
+  assert.equal(openedViews.length, startViews + 3);
   top("person").click();
   assert.ok(!option(0, "person").checked);
   assert.equal(tasks[0].scope, "linked");
-  assert.equal(filterApplied.length, 1);
+  assert.equal(openedViews.length, startViews + 4);
   flip(0, "paint");
   assert.ok(top("paint").checked);
   top("paint").click();

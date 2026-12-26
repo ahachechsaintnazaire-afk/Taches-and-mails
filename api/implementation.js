@@ -139,9 +139,10 @@ var Store = {
       link(t, a.mails);
       list.push(t);
     } else if (a.type === "moved") {
-      // La tâche suit ses mails si tous ceux qui sont liés quittent son dossier ensemble.
+      // La tâche suit ses mails quand le dernier d'entre eux quitte son dossier (« stay » : ceux qui y restent).
       for (const t of list) {
-        if (t.folder === a.from && t.mails.length && t.mails.every(m => a.mids.includes(m.mid))) {
+        if (t.folder === a.from && t.mails.some(m => a.mids.includes(m.mid)) &&
+            !t.mails.some(m => a.stay?.includes(m.mid))) {
           t.folder = a.to;
         }
       }
@@ -318,7 +319,7 @@ return Store;
     })();
     // </store>
     // <css>
-    const CSS = "/* Le panneau conserve le thème et le redimensionnement de Thunderbird. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }\n#tm-panel { --tm-border: color-mix(in srgb, currentColor 15%, transparent); --tm-soft: color-mix(in srgb, currentColor 5%, transparent); flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: .95em; gap: 5px; padding: 0 5px 5px; }\n#tm-panel .tm-head { display: flex; gap: 5px; align-items: center; padding: 0 2px; flex: none; }\n#tm-panel .tm-head input[type=text] { flex: 1; min-width: 0; }\n#tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }\n#tm-panel .tm-search { flex: none; margin: 0 2px; }\n#tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }\n#tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }\n#tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }\n#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); }\n#tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }\n/* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */\n#tm-panel .tm-line { cursor: pointer; min-height: 25px; }\n#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 4px; }\n#tm-panel .tm-title { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }\n#tm-panel .done .tm-title { text-decoration: line-through; opacity: .6; }\n#tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }\n#tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }\n#tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }\n#tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }\n#tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }\n#tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }\n#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-wide[hidden] { display: none; }\n#tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }\n#tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }\n#tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }\n#tm-panel .tm-card-options input { accent-color: var(--tm-task-color); }\n#tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }\n#tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }\n#tm-panel .tm-palette { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }\n#tm-panel .tm-swatch { appearance: none !important; box-sizing: border-box !important; flex: 0 0 22px !important; width: 22px !important; min-width: 22px !important; max-width: 22px !important; height: 22px !important; min-height: 22px !important; max-height: 22px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--tm-border); border-radius: 50%; color: white; font-weight: bold; cursor: pointer; margin: 0; padding: 0; }\n#tm-panel .tm-swatch[aria-pressed=true] { outline: 2px solid CanvasText; outline-offset: 2px; }\n#tm-panel .tm-badge { flex: none; min-width: 1.7em; text-align: center; color: white; font-weight: bold; border-radius: 3px; }\n#tm-panel .tm-state { flex: none; width: 4em; font-size: .88em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n#tm-panel .tm-date { flex: none; font-size: .88em; opacity: .85; }\n#tm-panel .soon, #tm-panel .late { opacity: 1; }\n#tm-panel .soon { color: #d97706; font-weight: bold; }\n#tm-panel .late { color: #e0393e; font-weight: bold; }\n#tm-panel .tm-field { margin: 5px 0; }\n#tm-panel .tm-field > span:first-child { width: 5.7em; flex: none; opacity: .8; font-size: .9em; }\n#tm-panel .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-panel .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-panel .tm-field menulist { min-width: 0; margin: 0; font-size: .9em; }\n#tm-panel .tm-desc { width: 100%; resize: vertical; font-size: .9em; }\n#tm-panel .tm-folder { font-size: .85em; opacity: .8; margin: 5px 0; }\n#tm-panel .tm-mail { display: flex; align-items: center; gap: 4px; padding: 3px 5px; margin: 3px 0; border-radius: 4px; background: var(--tm-soft); cursor: pointer; }\n#tm-panel .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-mail:hover span { text-decoration: underline; }\n#tm-panel .tm-transfer { font-size: .9em; }\n#tm-panel .tm-delete { font-size: .85em; color: #d54848; }\n#tm-panel .tm-drop { outline: 2px dashed #3b82f6; outline-offset: -2px; }\n#tm-panel .tm-empty { padding: 8px; opacity: .7; }\n/* Les lignes recyclées par Thunderbird sont recolorées selon leur index courant. */\n#threadTree [data-tm-colored] { box-shadow: inset 4px 0 var(--tm-mail-color); }\n#threadTree [data-tm-colored]:not(.selected):not([aria-selected=true]):not(:hover) { background-color: color-mix(in srgb, var(--tm-mail-color) 13%, transparent) !important; }\n#tm-panel .tm-heading { font-weight: 700; font-size: 1em; padding: 2px 3px; }\n#threadTree [data-tm-colored] > td:first-child { box-shadow: inset 3px 0 var(--tm-mail-color); }\n#tm-panel .tm-check[hidden] { display: none !important; }\n#tm-panel .tm-mail.tm-mail-painted { border-inline-start: 3px solid var(--tm-task-color); background: color-mix(in srgb, var(--tm-task-color) 13%, transparent); }\n#tm-panel .tm-scope-error { flex-basis: 100%; color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }\n#tm-panel .tm-scope-error[hidden] { display: none; }\n";
+    const CSS = "/* Le panneau conserve le thème et le redimensionnement de Thunderbird. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }\n#tm-panel { --tm-border: color-mix(in srgb, currentColor 15%, transparent); --tm-soft: color-mix(in srgb, currentColor 5%, transparent); flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: .95em; gap: 5px; padding: 0 5px 5px; }\n#tm-panel .tm-head { display: flex; gap: 5px; align-items: center; padding: 0 2px; flex: none; }\n#tm-panel .tm-head input[type=text] { flex: 1; min-width: 0; }\n#tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }\n#tm-panel .tm-search { flex: none; margin: 0 2px; }\n#tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }\n#tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }\n#tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }\n#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); }\n#tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }\n/* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */\n#tm-panel .tm-line { cursor: pointer; min-height: 25px; }\n#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 4px; }\n#tm-panel .tm-title { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }\n#tm-panel .done .tm-title { text-decoration: line-through; opacity: .6; }\n#tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }\n#tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }\n#tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }\n#tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }\n#tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }\n#tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }\n#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-wide[hidden] { display: none; }\n#tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }\n#tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }\n#tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }\n#tm-panel .tm-card-options input { accent-color: var(--tm-task-color); }\n#tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }\n#tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }\n#tm-panel .tm-palette { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }\n#tm-panel .tm-swatch { appearance: none !important; box-sizing: border-box !important; flex: 0 0 22px !important; width: 22px !important; min-width: 22px !important; max-width: 22px !important; height: 22px !important; min-height: 22px !important; max-height: 22px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--tm-border); border-radius: 50%; color: white; font-weight: bold; cursor: pointer; margin: 0; padding: 0; }\n#tm-panel .tm-swatch[aria-pressed=true] { outline: 2px solid CanvasText; outline-offset: 2px; }\n#tm-panel .tm-badge { flex: none; min-width: 1.7em; text-align: center; color: white; font-weight: bold; border-radius: 3px; }\n#tm-panel .tm-state { flex: none; width: 4em; font-size: .88em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n#tm-panel .tm-date { flex: none; font-size: .88em; opacity: .85; }\n#tm-panel .soon, #tm-panel .late { opacity: 1; }\n#tm-panel .soon { color: #d97706; font-weight: bold; }\n#tm-panel .late { color: #e0393e; font-weight: bold; }\n#tm-panel .tm-field { margin: 5px 0; }\n#tm-panel .tm-field > span:first-child { width: 5.7em; flex: none; opacity: .8; font-size: .9em; }\n#tm-panel .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-panel .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-panel .tm-field menulist { min-width: 0; margin: 0; font-size: .9em; }\n#tm-panel .tm-desc { width: 100%; resize: vertical; font-size: .9em; }\n#tm-panel .tm-folder { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-place { font-size: .9em; font-weight: 600; opacity: .85; margin: 7px 0 2px; }\n#tm-panel .tm-mail { display: flex; align-items: center; gap: 4px; padding: 3px 5px; margin: 3px 0; border-radius: 4px; background: var(--tm-soft); cursor: pointer; }\n#tm-panel .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-mail:hover span { text-decoration: underline; }\n#tm-panel .tm-transfer { font-size: .9em; }\n#tm-panel .tm-delete { font-size: .85em; color: #d54848; }\n#tm-panel .tm-drop { outline: 2px dashed #3b82f6; outline-offset: -2px; }\n#tm-panel .tm-empty { padding: 8px; opacity: .7; }\n/* Les lignes recyclées par Thunderbird sont recolorées selon leur index courant. */\n#threadTree [data-tm-colored] { box-shadow: inset 4px 0 var(--tm-mail-color); }\n#threadTree [data-tm-colored]:not(.selected):not([aria-selected=true]):not(:hover) { background-color: color-mix(in srgb, var(--tm-mail-color) 13%, transparent) !important; }\n#tm-panel .tm-heading { font-weight: 700; font-size: 1em; padding: 2px 3px; }\n#threadTree [data-tm-colored] > td:first-child { box-shadow: inset 3px 0 var(--tm-mail-color); }\n#tm-panel .tm-check[hidden] { display: none !important; }\n#tm-panel .tm-mail.tm-mail-painted { border-inline-start: 3px solid var(--tm-task-color); background: color-mix(in srgb, var(--tm-task-color) 13%, transparent); }\n#tm-panel .tm-scope-error { flex-basis: 100%; color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }\n#tm-panel .tm-scope-error[hidden] { display: none; }\n";
     // </css>
     const COLUMN = "tachesMails";
     const termId = `tachesmails#link-${Date.now()}`;
@@ -359,18 +360,32 @@ return Store;
       const trash = 0x100;
       mfnListener = {
         msgsMoveCopyCompleted(isMove, hdrs, dest) {
-          if (!isMove || !hdrs.length || dest.getFlag(trash)) {
+          if (!isMove || !hdrs.length) {
             return;
           }
-          send({ type: "moved", mids: [...hdrs].map(h => h.messageId),
-            from: hdrs[0].folder.URI, to: dest.URI });
+          const mids = [...hdrs].map(h => h.messageId);
+          followMoved(mids, dest);
+          if (dest.getFlag(trash)) {
+            return; // la tâche ne va pas à la corbeille avec ses mails
+          }
+          const from = hdrs[0].folder;
+          // Mails liés restés dans le dossier de départ : tant qu'il y en a, leur tâche n'en bouge pas.
+          const db = openDatabase(from);
+          const stay = tasks.filter(t => t.folder === from.URI).flatMap(t => t.mails.map(m => m.mid))
+            .filter(mid => {
+              const hdr = !mids.includes(mid) && db?.getMsgHdrForMessageID(mid);
+              return hdr && !deleted(hdr);
+            });
+          send({ type: "moved", mids, from: from.URI, to: dest.URI, stay });
         },
         folderRenamed(before, after) {
+          places.clear();
           send({ type: "folderMoved", from: before.URI, to: after.URI });
         },
         folderMoveCopyCompleted(isMove, source, dest) {
           const child = isMove && !dest.getFlag(trash) && dest.getChildNamed(source.name);
           if (child) {
+            places.clear();
             send({ type: "folderMoved", from: source.URI, to: child.URI });
           }
         },
@@ -380,15 +395,16 @@ return Store;
         mfn.msgsMoveCopyCompleted | mfn.folderRenamed | mfn.folderMoveCopyCompleted);
     }
 
-    // Dossiers où chercher : le dossier affiché d'abord, les archives (doublons possibles) en dernier.
-    function searchedFolders(current) {
+    // Dossiers où chercher : le dossier affiché d'abord, puis les archives (doublons possibles),
+    // et enfin, pour les seuls mails liés, la corbeille, les indésirables et les brouillons.
+    function searchedFolders(current, everywhere = false) {
       const { Trash, Junk, Drafts, Templates, Queue, Virtual, Archive } = Ci.nsMsgFolderFlags;
-      const rank = f => (f === current ? 0 : f.isSpecialFolder(Archive, true) ? 2 : 1);
+      const aside = f => f.isSpecialFolder(Trash | Junk, true) || f.getFlag(Drafts) || f.getFlag(Templates) || f.getFlag(Queue);
+      const rank = f => (aside(f) ? 3 : f === current ? 0 : f.isSpecialFolder(Archive, true) ? 2 : 1);
       return MailServices.accounts.allServers
         .filter(server => !["nntp", "rss", "im"].includes(server.type))
         .flatMap(server => [...server.rootFolder.descendants])
-        .filter(f => !f.isSpecialFolder(Trash | Junk, true) && !f.getFlag(Virtual) &&
-          !f.getFlag(Drafts) && !f.getFlag(Templates) && !f.getFlag(Queue))
+        .filter(f => !f.getFlag(Virtual) && (everywhere || !aside(f)))
         .sort((a, b) => rank(a) - rank(b));
     }
 
@@ -405,66 +421,181 @@ return Store;
       return new Set([...MailServices.accounts.allIdentities].map(i => i.email?.trim().toLowerCase()).filter(Boolean));
     }
 
-    // Tous les échanges avec les correspondants d'une tâche, y compris dans les autres dossiers.
-    async function findConversations(win, task, current, view) {
-      const ids = new Set(task.mails.map(m => m.mid));
-      const own = ownAddresses();
-      const contacts = new Set();
-      const folders = searchedFolders(current);
-      const open = folder => {
-        try {
-          return folder.msgDatabase;
-        } catch {
-          return null; // dossier jamais ouvert, sans index
-        }
-      };
-      const wasOpen = new Set(folders.filter(f => f.databaseOpen));
-      const pause = () => new Promise(resolve => win.setTimeout(resolve, 0));
-      // 1. Relever les correspondants des mails liés, où qu'ils soient rangés.
-      const missing = new Set(ids);
-      for (const folder of folders) {
-        if (!missing.size || view.stopped) {
+    // Correspondants d'un mail : son expéditeur, ou ses destinataires directs si c'est moi qui l'ai envoyé.
+    function correspondents(hdr, own) {
+      const sent = hdr.folder?.isSpecialFolder(Ci.nsMsgFolderFlags.SentMail, true);
+      return Store.contacts(sent ? [] : addresses(hdr.author), addresses(hdr.recipients), own);
+    }
+
+    function openDatabase(folder) {
+      try {
+        return folder.msgDatabase;
+      } catch {
+        return null; // dossier jamais ouvert, sans index
+      }
+    }
+
+    const pause = win => new Promise(resolve => win.setTimeout(resolve, 0));
+    const deleted = hdr => !!(hdr.flags & Ci.nsMsgMessageFlags.IMAPDeleted);
+
+    // Retrouve des mails par leur identifiant, quel que soit leur dossier actuel.
+    async function locate(win, mids, current, job) {
+      const missing = new Set(mids);
+      const found = new Map();
+      for (const folder of searchedFolders(current, true)) {
+        if (!missing.size || job.stopped) {
           break;
         }
-        const db = open(folder);
+        const wasOpen = folder.databaseOpen;
+        const db = openDatabase(folder);
+        let used = false;
         for (const mid of db ? [...missing] : []) {
           const hdr = db.getMsgHdrForMessageID(mid);
-          if (hdr) {
+          if (hdr && !deleted(hdr)) {
             missing.delete(mid);
-            Store.contacts(addresses(hdr.author), addresses(hdr.recipients), own).forEach(a => contacts.add(a));
+            found.set(mid, hdr);
+            used = true;
           }
         }
-        await pause();
+        if (db && !used && !wasOpen) {
+          folder.msgDatabase = null; // libère la mémoire
+        }
+        await pause(win);
       }
+      if (!job.stopped) {
+        rememberPlaces(mids, found);
+      }
+      return found;
+    }
+
+    // Dossier actuel de chaque mail lié, affiché dans la fiche. « uri » vide : mail introuvable.
+    const places = new Map();
+    let placesJob = null;
+
+    function rememberPlaces(mids, found) {
+      const now = Date.now();
+      for (const mid of mids) {
+        const uri = found.get(mid)?.folder.URI || "";
+        // Juste après un déplacement, le dossier d'arrivée n'est pas toujours à jour.
+        if (!uri && places.get(mid)?.moved > now) {
+          continue;
+        }
+        places.set(mid, { uri, until: now + 60000 });
+      }
+    }
+
+    function refreshPlaces(win) {
+      if (placesJob) {
+        return;
+      }
+      const now = Date.now();
+      const mids = tasks.filter(t => t.open).flatMap(t => t.mails.map(m => m.mid))
+        .filter(mid => !(places.get(mid)?.until > now));
+      if (!mids.length) {
+        return;
+      }
+      const job = { stopped: false };
+      placesJob = job;
+      const before = mids.map(mid => places.get(mid)?.uri).join();
+      locate(win, mids, currentFolder(win), job).catch(error => {
+        console.error("Tâches et mails : dossiers des mails", error);
+        rememberPlaces(mids, new Map());
+      }).finally(() => {
+        placesJob = placesJob === job ? null : placesJob;
+        // Ne redessiner que si quelque chose a changé, pour ne pas gêner une saisie en cours.
+        if (!job.stopped && before !== mids.map(mid => places.get(mid)?.uri).join()) {
+          [...panes.keys()].forEach(render);
+        }
+      });
+    }
+
+    const folderLabel = uri => {
+      const folder = folderByURI(uri);
+      return folder?.localizedName || folder?.prettyName || Store.folderName(uri);
+    };
+
+    // Après un déplacement : note le nouveau dossier et met à jour la liste des mails liés.
+    function followMoved(mids, dest) {
+      const linked = mids.filter(mid => tasks.some(t => t.mails.some(m => m.mid === mid)));
+      if (!linked.length) {
+        return;
+      }
+      const now = Date.now();
+      for (const mid of linked) {
+        places.set(mid, { uri: dest.URI, until: now + 60000, moved: now + 60000 });
+      }
+      try {
+        // En IMAP, le dossier d'arrivée ne connaît le mail qu'après une synchronisation.
+        if (dest.server?.type === "imap") {
+          dest.updateFolder(Services.wm.getMostRecentWindow("mail:3pane")?.msgWindow || null);
+        }
+      } catch (error) {
+        console.error("Tâches et mails : synchronisation", error);
+      }
+      for (const [win, state] of panes) {
+        render(win);
+        if (state.conversation?.mode !== "linked" ||
+            !tasks.find(t => t.id === state.filter)?.mails.some(m => linked.includes(m.mid))) {
+          continue;
+        }
+        for (const delay of [500, 3000, 10000]) {
+          win.setTimeout(() => refreshLinked(win).catch(console.error), delay);
+        }
+      }
+    }
+
+    // Recharge la vue des mails liés, seulement si son contenu a changé.
+    async function refreshLinked(win) {
+      const shown = panes.get(win)?.conversation;
+      const task = tasks.find(t => t.id === shown?.taskId);
+      if (!task || shown.mode !== "linked" || !shown.view.found) {
+        return;
+      }
+      const print = hdrs => hdrs.map(h => `${h.folder.URI} ${h.messageKey}`).sort().join();
+      const found = await locate(win, task.mails.map(m => m.mid), shown.folder, shown.view);
+      const now = panes.get(win);
+      if (now?.conversation === shown && !now.transitioning &&
+          print(shown.view.found) !== print([...found.values()])) {
+        showConversations(win, "linked");
+      }
+    }
+
+    // Les mails liés à une tâche et, au choix, tous les échanges avec ses correspondants.
+    async function findConversations(win, task, current, view) {
+      const mids = task.mails.map(m => m.mid);
+      const found = await locate(win, mids, current, view);
+      if (Store.scope(task.scope) !== "person") {
+        return [...found.values()];
+      }
+      const own = ownAddresses();
+      const contacts = new Set([...found.values()].flatMap(hdr => correspondents(hdr, own)));
       // Les anciens liens conservent au moins l'expéditeur si le message a disparu.
-      for (const mail of task.mails.filter(m => missing.has(m.mid))) {
+      for (const mail of task.mails.filter(m => !found.has(m.mid))) {
         Store.contacts(addresses(mail.author), [], own).forEach(a => contacts.add(a));
       }
-      // 2. Parcourir les dossiers par petits lots, pour ne pas figer Thunderbird.
-      const found = new Map();
-      for (const folder of folders) {
-        const db = view.stopped ? null : open(folder);
+      // Parcourir les dossiers par petits lots, pour ne pas figer Thunderbird.
+      for (const folder of searchedFolders(current)) {
+        const wasOpen = folder.databaseOpen;
+        const db = view.stopped ? null : openDatabase(folder);
         if (!db) {
           continue;
         }
         let used = false;
         let start = Date.now();
         for (const hdr of db.enumerateMessages()) {
-          if (!found.has(hdr.messageId) && !(hdr.flags & Ci.nsMsgMessageFlags.IMAPDeleted) &&
-              (ids.has(hdr.messageId) ||
-                [...addresses(hdr.author), ...addresses(hdr.recipients)].some(a => contacts.has(a)))) {
+          if (!found.has(hdr.messageId) && !deleted(hdr) && correspondents(hdr, own).some(a => contacts.has(a))) {
             found.set(hdr.messageId, hdr);
             used = true;
           }
           if (Date.now() - start > 30) {
-            await pause();
+            await pause(win);
             if (view.stopped) {
               break;
             }
             start = Date.now();
           }
         }
-        if (!used && !wasOpen.has(folder)) {
+        if (!used && !wasOpen) {
           folder.msgDatabase = null; // libère la mémoire
         }
       }
@@ -662,7 +793,7 @@ return Store;
       const { byDate } = Ci.nsMsgViewSortType;
       view.defaultSort = [[byDate, wrapper?.primarySortType === byDate
         ? wrapper.primarySortOrder : Ci.nsMsgViewSortOrder.descending]];
-      const title = `Correspondants : ${task.title}`;
+      const title = `${mode === "person" ? "Correspondants" : "Mails"} : ${task.title}`;
       const layout = win.paneLayout;
       const saved = previous?.saved || {
         title: win.document.title,
@@ -848,10 +979,7 @@ return Store;
       // Seul le filtre déjà actif doit remplacer la liste des messages.
       if (state.filter === id && task.mails.length) {
         state.error = "";
-        if (mode === "linked") {
-          if (state.conversation) leaveConversations(win);
-          else applyFilter(win);
-        } else if (!showConversations(win, mode)) {
+        if (!showConversations(win, mode)) {
           render(win);
           return;
         }
@@ -870,9 +998,9 @@ return Store;
         else applyFilter(win);
       } else {
         const task = tasks.find(t => t.id === id);
-        const mode = Store.scope(task?.scope);
-        if (task?.mails.length && mode !== "linked") {
-          if (!showConversations(win, mode)) applyFilter(win);
+        if (task?.mails.length) {
+          // En secours, si la vue ne peut pas s'ouvrir : filtrer le dossier en cours.
+          if (!showConversations(win, Store.scope(task.scope))) applyFilter(win);
         } else if (state.conversation) {
           leaveConversations(win);
         } else {
@@ -1024,7 +1152,7 @@ return Store;
       const filtered = tasks.find(t => t.id === state.filter);
       banner.hidden = !filtered;
       banner.textContent = filtered
-        ? `${state.conversation ? "Correspondants" : "Mails"} de « ${filtered.title} » — tout afficher ✕` : "";
+        ? `${state.conversation?.mode === "person" ? "Correspondants" : "Mails"} de « ${filtered.title} » — tout afficher ✕` : "";
       const wide = doc.querySelector("#tm-panel .tm-wide");
       wide.hidden = !filtered?.mails.length && !state.conversation;
       syncOptions(wide, filtered, state);
@@ -1072,7 +1200,8 @@ return Store;
           make(doc, "button", { className: `tm-btn tm-filter${state.filter === t.id ? " on" : ""}`,
             textContent: t.mails.length ? `✉${t.mails.length}` : "–",
             title: Store.scope(t.scope) === "person"
-              ? "Afficher tous les mails des correspondants de cette tâche" : "N'afficher que les mails de cette tâche",
+              ? "Afficher tous les mails des correspondants de cette tâche"
+              : "N'afficher que les mails de cette tâche, tous dossiers confondus",
             onclick: e => {
               e.stopPropagation();
               toggleFilter(win, t.id);
@@ -1128,20 +1257,27 @@ return Store;
               onchange: e => update({ due: e.target.value }) })),
             field("Réalisation", make(doc, "input", { type: "date", value: t.completed || "",
               onchange: e => update({ completed: e.target.value }) })),
-            make(doc, "div", { className: "tm-row tm-folder" },
-              make(doc, "span", { className: "tm-title", textContent: `📁 ${Store.folderName(t.folder)}` }),
+            field("Dossier", make(doc, "div", { className: "tm-row" },
+              make(doc, "span", { className: "tm-folder", textContent: folderLabel(t.folder), title: t.folder }),
               make(doc, "button", { className: "tm-btn", textContent: "ranger ici",
                 title: "Rattacher la tâche au dossier affiché", hidden: !folder || folder === t.folder,
-                onclick: () => update({ folder }) })));
-          for (const m of t.mails) {
-            box.append(make(doc, "div", { className: `tm-mail${t.colorMails === true ? " tm-mail-painted" : ""}`, title: `${m.author}\n${m.subject}`,
-              onclick: () => send({ type: "open", mid: m.mid }) },
-              make(doc, "span", { textContent: m.subject }),
-              make(doc, "button", { className: "tm-btn", textContent: "✕", title: "Délier ce mail",
-                onclick: e => {
-                  e.stopPropagation();
-                  send({ type: "unlink", id: t.id, mid: m.mid });
-                } })));
+                onclick: () => update({ folder }) }))));
+          // Mails liés, regroupés par dossier actuel.
+          const groups = Map.groupBy(t.mails, m => places.get(m.mid)?.uri);
+          for (const [uri, mails] of groups) {
+            box.append(make(doc, "div", { className: "tm-place", title: uri || "",
+              textContent: uri === undefined ? "Mails liés"
+                : uri ? `📁 ${folderLabel(uri)} (${mails.length})` : `Introuvables (${mails.length})` }));
+            for (const m of mails) {
+              box.append(make(doc, "div", { className: `tm-mail${t.colorMails === true ? " tm-mail-painted" : ""}`, title: `${m.author}\n${m.subject}`,
+                onclick: () => send({ type: "open", mid: m.mid }) },
+                make(doc, "span", { textContent: m.subject }),
+                make(doc, "button", { className: "tm-btn", textContent: "✕", title: "Délier ce mail",
+                  onclick: e => {
+                    e.stopPropagation();
+                    send({ type: "unlink", id: t.id, mid: m.mid });
+                  } })));
+            }
           }
           box.append(make(doc, "button", { className: "tm-btn tm-transfer", textContent: "✉ Transférer à un collègue",
             title: "Brouillon avec l'événement d'agenda et les mails liés",
@@ -1252,7 +1388,11 @@ return Store;
       // Une sélection de dossier quitte la vue élargie sans changer d'onglet.
       // Le clic sur le dossier déjà sélectionné est aussi pris en charge.
       const returnToSelected = uri => {
-        if (uri && state.conversation && !state.transitioning) leaveConversations(win, null, uri);
+        if (uri && state.conversation && !state.transitioning) {
+          // Choisir un dossier, c'est vouloir le voir en entier : le filtre s'arrête.
+          state.filter = "";
+          leaveConversations(win, null, uri);
+        }
       };
       win.folderTree?.addEventListener("select", () => {
         const uri = win.folderTree.selectedRow?.uri;
@@ -1314,6 +1454,7 @@ return Store;
             try {
               inject(win);
               refreshColors(win);
+              if (settings) refreshPlaces(win);
             } catch (error) {
               console.error("Tâches et mails : panneau", error);
             }
@@ -1326,6 +1467,8 @@ return Store;
       timer?.cancel();
       if (colorJob) colorJob.stopped = true;
       colorCache.clear();
+      if (placesJob) placesJob.stopped = true;
+      places.clear();
       for (const pending of pendingOptions.values()) pending.win.clearTimeout(pending.timer);
       pendingOptions.clear();
       if (mfnListener) {
@@ -1398,9 +1541,16 @@ return Store;
                 state.error = "";
               }
               applyFilter(win);
+              // Mail lié ou délié pendant que la tâche est affichée.
+              const task = tasks.find(t => t.id === state.filter);
+              if (state.conversation?.mode === "linked" && state.conversation.key !== scopeKey(task)) {
+                state.conversation.key = scopeKey(task);
+                refreshLinked(win).catch(console.error);
+              }
             }
             render(win);
             refreshColors(win);
+            refreshPlaces(win);
           }
         },
         async chooseFolder(title) {

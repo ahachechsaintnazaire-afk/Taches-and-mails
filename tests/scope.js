@@ -36,19 +36,23 @@ const folder = messages => {
   messages.forEach(h => h.folder = x);
   return x;
 };
-const inbox = folder([a,c,d]), sent = folder([b,e,f]);
+// Bob écrit à Alice et à moi : ce n'est pas un échange avec Alice.
+const g = make("g", "bob@example.test", "alice@example.test, me@example.test");
+const inbox = folder([a,c,d,g]), sent = folder([b,e,f]);
 const parser = text => [...text.matchAll(/[\w.+-]+@[\w.-]+/g)].map(m => ({ email: m[0] }));
 global.ChromeUtils = { importESModule: () => ({ MailServices: {
   accounts: { allIdentities: [{ email: "me@example.test" }], allServers: [{ type: "imap", rootFolder: { descendants: [inbox, sent] } }] },
   headerParser: { parseEncodedHeader: parser },
 } }) };
-global.Ci = { nsMsgFolderFlags: { Trash:1, Junk:2, Drafts:4, Templates:8, Queue:16, Virtual:32, Archive:64 },
+global.Ci = { nsMsgFolderFlags: { Trash:1, Junk:2, Drafts:4, Templates:8, Queue:16, Virtual:32, Archive:64, SentMail:128 },
   nsMsgMessageFlags:{ IMAPDeleted:1 } };
 global.ExtensionCommon = { ExtensionAPI: class {}, EventManager: class { api() {} } };
 let code = fs.readFileSync(__dirname + "/../api/implementation.js", "utf8");
 code = code.replace("    return {\n      taskPane: {", "    globalThis.exposed = { findConversations, colorRows, setData(t, s) { tasks=t; settings=s; }, colorCache, scopeKey };\n    return {\n      taskPane: {");
 eval(code + ";new taskPane().getAPI({extension:{}});");
 (async () => {
+  const linked = await exposed.findConversations(win, {...task, mails:[{mid:"a"},{mid:"e"},{mid:"zz"}]}, inbox, {});
+  assert.deepEqual(linked.map(h=>h.messageId).sort(), ["a","e"], "mails liés de plusieurs dossiers");
   const person = await exposed.findConversations(win, edited, inbox, {});
   assert.deepEqual(person.map(h=>h.messageId).sort(), ["a","b","c","f"]);
   const outgoing = await exposed.findConversations(win, {...edited,mails:[{mid:"b",author:"me@example.test"}]}, inbox, {});

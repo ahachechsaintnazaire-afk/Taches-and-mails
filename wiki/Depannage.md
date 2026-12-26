@@ -15,7 +15,7 @@ Choisissez « Tous les dossiers » et « Tous états » dans les deux menus, pui
 Le filtre ✉ est sans doute actif. Cliquez sur le bandeau bleu du panneau pour tout réafficher.
 
 **Le filtre ✉ montre moins de mails que le nombre indiqué.**
-Il ne montre que les mails du dossier en cours. Les autres sont rangés ailleurs : cochez « Tous les correspondants » ou ouvrez-les depuis la fiche de la tâche.
+Ouvrez la fiche de la tâche : les mails supprimés définitivement, ou rangés dans un dossier que Thunderbird n'a jamais ouvert, y sont sous « Introuvables ». Ouvrez une fois le dossier concerné : le mail revient au bout d'une minute environ.
 
 **Il manque des mails avec « Tous les correspondants ».**
 Un dossier que Thunderbird n'a encore jamais ouvert peut être ignoré. Ouvrez-le une fois, puis décochez et recochez la case.

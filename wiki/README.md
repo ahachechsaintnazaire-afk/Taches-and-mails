@@ -23,7 +23,7 @@
 1. Glissez un mail dans une zone vide du panneau : une tâche est créée avec l'objet du mail comme titre.
 2. Glissez d'autres mails sur cette tâche pour les y lier.
 3. Cliquez sur la tâche pour fixer sa priorité, son état et son échéance.
-4. Cliquez sur ✉ pour n'afficher que les mails de la tâche dans le dossier en cours.
+4. Cliquez sur ✉ pour n'afficher que les mails de la tâche, tous dossiers confondus.
 5. Choisissez un dossier de sauvegarde automatique, avec ⚙.
 
-Ce wiki décrit la version 1.7.0 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».
+Ce wiki décrit la version 1.7.1 ; certains boutons manquent dans les versions plus anciennes. Pour connaître la vôtre, ouvrez *Modules complémentaires*, puis « Tâches et mails ».
