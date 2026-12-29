@@ -88,10 +88,13 @@ var Store = {
     });
   },
 
+  // Tâches actives d'abord, puis par priorité, puis par titre (sans tenir compte des accents ni des majuscules).
   sort(tasks, s) {
     const way = s.highFirst ? -1 : 1;
+    const { compare } = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
     return [...tasks].sort((a, b) =>
-      this.isClosed(a, s) - this.isClosed(b, s) || way * (a.priority - b.priority));
+      this.isClosed(a, s) - this.isClosed(b, s) || way * (a.priority - b.priority) ||
+      compare(a.title.trim(), b.title.trim()));
   },
 
   // view : all | folder | sub | sel | hot ; state : open | all | identifiant d'état

@@ -2,7 +2,7 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.8.0 : panneau, filtres, correspondants, couleurs et sauvegarde automatique essayés dans Thunderbird 140.7 (Linux), avec des mails fictifs. Pas encore essayée dans un Thunderbird plus récent.
+> Version 1.8.1 : panneau, filtres, correspondants, couleurs et sauvegarde automatique essayés dans Thunderbird 140.7 (Linux), avec des mails fictifs. Pas encore essayée dans un Thunderbird plus récent.
 
 ## Installation
 
@@ -15,7 +15,7 @@ Le module demande un accès complet : il utilise une API « Experiment » pour a
 
 - Créer une tâche : saisir un titre puis Entrée, ou glisser un mail dans une zone vide.
 - Lier des mails : les glisser sur une tâche. Un clic ouvre le mail.
-- Liste compacte : chaque tâche repliée tient sur une ligne (mails liés, priorité en couleur, état, titre, échéance).
+- Liste compacte : chaque tâche repliée tient sur une ligne, triée par priorité puis par ordre alphabétique (mails liés, priorité en couleur, état, titre, échéance).
 - Bouton ✉ : n'affiche que les mails de la tâche, tous dossiers confondus. Le bandeau bleu, ou un clic sur un dossier, réaffiche tout.
 - Tâche terminée : ses mails partent dans les archives réglées dans Thunderbird. Tâche réactivée : ils reviennent dans leur dossier d'origine (⚙ pour désactiver).
 - Un mail ne peut être lié qu'à une tâche (⚙ pour en autoriser plusieurs).

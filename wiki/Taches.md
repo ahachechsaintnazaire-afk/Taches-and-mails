@@ -16,7 +16,7 @@ Chaque tâche tient sur une ligne, avec de gauche à droite : le nombre de mails
 - La couleur de la priorité va du bleu clair (peu urgent) au rouge (très urgent).
 - Le trait à gauche a la couleur de la tâche.
 - Une échéance dans les 7 jours est en orange, une échéance dépassée est en rouge.
-- Les tâches les plus urgentes sont en haut, les tâches terminées en bas.
+- Les tâches les plus urgentes sont en haut, les tâches terminées en bas. À priorité égale, elles sont dans l'ordre alphabétique.
 
 ## Modifier une tâche
 
@@ -32,7 +32,7 @@ Cliquez sur la ligne pour ouvrir la fiche, et cliquez de nouveau pour la referme
 - **✕** à côté d'un mail : retire le lien. Le mail n'est pas supprimé.
 - **Supprimer la tâche** : une confirmation est demandée. Les mails restent en place.
 
-Vous pouvez aussi glisser une tâche sur une autre. Elle se place juste avant et prend sa priorité.
+Vous pouvez aussi glisser une tâche sur une autre. Elle prend sa priorité.
 
 ## Choisir les tâches affichées
 

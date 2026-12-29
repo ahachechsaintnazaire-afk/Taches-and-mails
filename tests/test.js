@@ -22,6 +22,10 @@ assert.equal(fini.state, "done");
 assert.equal(Store.apply([fini], { type: "update", id: fini.id, state: "todo" }, S)[0].completed, "");
 assert.equal(Store.filter(l, S, { text: "zzz", today: "2026-12-25" }).length, 0);
 
+const titres = [["zoo", 5], ["Écran", 5], ["fin", 5], ["CLME 10", 5], ["clme 2", 5], ["Zut", 9]].map(([title, priority]) => ({ title, priority, state: "todo" }));
+assert.deepEqual(Store.sort([{ title: "A", priority: 10, state: "done" }, ...titres], S).map(t => t.title),
+  ["Zut", "clme 2", "CLME 10", "Écran", "fin", "zoo", "A"]);
+
 // Panneau, dans une page simulée
 const { window: dom } = new JSDOM(`<div id="folderPane"></div>`);
 const d = dom.document;
