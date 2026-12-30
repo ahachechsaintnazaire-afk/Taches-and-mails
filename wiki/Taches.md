@@ -16,7 +16,7 @@ Chaque tâche tient sur une ligne, avec de gauche à droite : le nombre de mails
 - La couleur de la priorité va du bleu clair (peu urgent) au rouge (très urgent).
 - Le trait à gauche a la couleur de la tâche.
 - Une échéance dans les 7 jours est en orange, une échéance dépassée est en rouge.
-- Les tâches les plus urgentes sont en haut, les tâches terminées en bas. À priorité égale, elles sont dans l'ordre alphabétique.
+- Les tâches les plus urgentes sont en haut, les tâches terminées en bas. À priorité égale, elles sont regroupées par état : « à faire » d'abord, puis les autres dans l'ordre choisi dans les [réglages](Reglages.md). Dans chaque groupe, elles sont dans l'ordre alphabétique.
 
 ## Modifier une tâche
 

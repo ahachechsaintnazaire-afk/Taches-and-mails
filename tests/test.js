@@ -26,6 +26,12 @@ const titres = [["zoo", 5], ["Écran", 5], ["fin", 5], ["CLME 10", 5], ["clme 2"
 assert.deepEqual(Store.sort([{ title: "A", priority: 10, state: "done" }, ...titres], S).map(t => t.title),
   ["Zut", "clme 2", "CLME 10", "Écran", "fin", "zoo", "A"]);
 
+const etats = [["a", "wait"], ["b", "follow"], ["c", "info"], ["d", "todo"], ["e", "wait"], ["f", "todo"], ["g", "perdu"]]
+  .map(([title, state]) => ({ title, state, priority: 5 }));
+const ordre = s => Store.sort([...etats, { title: "z", state: "wait", priority: 6 }], s).map(t => t.title).join("");
+assert.equal(ordre(S), "zdfcbaeg");
+assert.equal(ordre({ ...S, states: [...S.states].reverse() }), "zdfaebcg");
+
 // Panneau, dans une page simulée
 const { window: dom } = new JSDOM(`<div id="folderPane"></div>`);
 const d = dom.document;

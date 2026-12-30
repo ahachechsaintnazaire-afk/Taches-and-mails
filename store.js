@@ -73,12 +73,16 @@ var Store = {
     });
   },
 
-  // Tâches actives d'abord, puis par priorité, puis par titre (sans tenir compte des accents ni des majuscules).
+  // Tâches actives d'abord, puis par priorité, puis groupées par état (« à faire » en tête, les autres
+  // dans l'ordre des réglages), puis par titre (sans tenir compte des accents ni des majuscules).
   sort(tasks, s) {
     const way = s.highFirst ? -1 : 1;
     const { compare } = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+    const ranks = new Map(s.states.map((x, i) => [x.id, x.id === "todo" ? -1 : i]));
+    const rank = t => ranks.get(t.state) ?? s.states.length;
     return [...tasks].sort((a, b) =>
       this.isClosed(a, s) - this.isClosed(b, s) || way * (a.priority - b.priority) ||
+      rank(a) - rank(b) ||
       compare(a.title.trim(), b.title.trim()));
   },
 
