@@ -217,6 +217,62 @@ async function findMails(mids, archivesFirst = false) {
   return found;
 }
 
+// Attend la fin d'un déplacement : certains comptes (Exchange, Microsoft 365) ne sont à jour qu'après
+// quelques secondes. Renvoie les mails pour lesquels « pending » reste vrai.
+async function settled(mids, pending) {
+  let left = [];
+  for (let i = 0; i < 5; i++) {
+    left = (await browser.taskPane.locateMails(mids, false)).filter(pending);
+    if (!left.length) {
+      break;
+    }
+    if (!i) {
+      await Promise.all([...new Set(left.map(f => f.uri))].map(uri => browser.taskPane.refreshFolder(uri)));
+    }
+    await wait(3000);
+  }
+  return left;
+}
+
+// Archive les mails et renvoie les problèmes à signaler : archives désactivées, mails restés sur place,
+// ou bien archivés mais encore affichés dans leur ancien dossier.
+async function archiveMails(todo) {
+  const folders = new Map();
+  for (const uri of new Set(todo.map(f => f.uri))) {
+    folders.set(uri, await browser.taskPane.folderInfo(uri));
+  }
+  const names = list => [...new Set(list.map(f => `« ${folders.get(f.uri).name} »`))].join(", ");
+  const problems = [];
+  const disabled = todo.filter(f => !folders.get(f.uri).archives);
+  if (disabled.length) {
+    problems.push(`${disabled.length} mail(s) non archivé(s) dans ${names(disabled)} : les archives sont `
+      + "désactivées pour ce compte. Voir les paramètres du compte, « Copies et dossiers ».");
+  }
+  const sent = todo.filter(f => folders.get(f.uri).archives);
+  if (!sent.length) {
+    return problems;
+  }
+  await limit(browser.messages.archive(sent.map(f => f.id)), 180000);
+  const before = new Map(sent.map(f => [f.mid, f.uri]));
+  const left = await settled([...before.keys()], f => f.uri === before.get(f.mid));
+  if (left.length) {
+    const archived = new Set((await browser.taskPane.locateMails(left.map(f => f.mid), true))
+      .filter(f => f.place === "archive").map(f => f.mid));
+    const doubles = left.filter(f => archived.has(f.mid));
+    const stuck = left.filter(f => !archived.has(f.mid));
+    if (doubles.length) {
+      problems.push(`${doubles.length} mail(s) bien archivé(s), mais un double reste affiché dans ${names(doubles)}. `
+        + "Clic droit sur ce dossier, « Propriétés », puis « Réparer le dossier ».");
+    }
+    if (stuck.length) {
+      const { error } = await browser.taskPane.folderInfo(stuck[0].uri);
+      problems.push(`${stuck.length} mail(s) non archivé(s) dans ${names(stuck)} : Thunderbird n'a pas pu les déplacer `
+        + `vers les archives${error ? ` (${error})` : ""}.`);
+    }
+  }
+  return problems;
+}
+
 // Met les mails d'une tâche en accord avec son état actuel : archivés si elle est terminée,
 // remis dans leur dossier d'origine sinon.
 async function moveMails(id) {
@@ -244,13 +300,7 @@ async function moveMails(id) {
       await enqueue({ type: "origin", items: found.filter(f => !f.place || (f.place === "archive" && !origins.get(f.mid)))
         .map(f => ({ mid: f.mid, from: f.uri })) });
       if (todo.length) {
-        await limit(browser.messages.archive(todo.map(f => f.id)), 180000);
-        const before = new Map(todo.map(f => [f.mid, f.uri]));
-        const left = (await findMails([...before.keys()])).filter(f => f.uri === before.get(f.mid)).length;
-        if (left) {
-          problems.push(`${left} mail(s) non archivé(s). Vérifiez les archives dans les paramètres du compte, `
-            + "« Copies et dossiers ».");
-        }
+        problems.push(...await archiveMails(todo));
       }
     } else {
       const done = [];
@@ -271,9 +321,13 @@ async function moveMails(id) {
             throw new Error("aucune boîte de réception");
           }
           await limit(browser.messages.move(list.map(f => f.id), target), 180000);
-          done.push(...list.map(f => f.mid));
+          const stuck = await settled(list.map(f => f.mid), f => f.place === "archive");
+          done.push(...list.map(f => f.mid).filter(mid => !stuck.some(f => f.mid === mid)));
+          if (stuck.length) {
+            throw Object.assign(new Error("Thunderbird ne les a pas déplacés"), { count: stuck.length });
+          }
         } catch (error) {
-          problems.push(`${list.length} mail(s) resté(s) dans les archives (${error.message}).`);
+          problems.push(`${error.count || list.length} mail(s) resté(s) dans les archives (${error.message}).`);
         }
       }
       await enqueue({ type: "origin", items: done.map(mid => ({ mid, from: "" })) });

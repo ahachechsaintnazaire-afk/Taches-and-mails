@@ -2,7 +2,7 @@
 
 Module Thunderbird (140 et plus) : une liste de tâches priorisées sous la liste des dossiers, sur lesquelles on glisse des mails.
 
-> Version 1.8.2 : panneau, filtres, correspondants, couleurs et sauvegarde automatique essayés dans Thunderbird 140.7 (Linux), avec des mails fictifs. Pas encore essayée dans un Thunderbird plus récent.
+> Version 1.8.3 : panneau, filtres, correspondants, couleurs et sauvegarde automatique essayés dans Thunderbird 140.7 (Linux), avec des mails fictifs. Pas encore essayée dans un Thunderbird plus récent.
 
 ## Installation
 

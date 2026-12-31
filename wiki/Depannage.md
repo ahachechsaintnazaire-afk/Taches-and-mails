@@ -31,8 +31,11 @@ Non.
 
 ## Archivage
 
+**« … mail(s) bien archivé(s), mais un double reste affiché » s'affiche dans le panneau.**
+Le mail est dans les archives, mais son ancien dossier en montre encore un exemplaire. Ne le supprimez pas à la main : clic droit sur le dossier, *Propriétés*, *Réparer le dossier*.
+
 **« … mail(s) non archivé(s) » s'affiche dans le panneau.**
-Dans Thunderbird, ouvrez *Paramètres des comptes*, *Copies et dossiers*, et vérifiez que les archives sont activées et que leur dossier existe. Remettez ensuite la tâche dans un état actif, puis de nouveau en terminé.
+Si le message dit que les archives sont désactivées, ouvrez *Paramètres des comptes*, *Copies et dossiers* et activez-les. Sinon, vérifiez que leur dossier existe et que vous pouvez y déplacer un mail à la main. Remettez ensuite la tâche dans un état actif, puis de nouveau en terminé.
 
 ## Sauvegarde automatique
 

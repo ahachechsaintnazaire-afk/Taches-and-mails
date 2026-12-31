@@ -530,7 +530,7 @@ return Store;
       for (const mid of mids) {
         const uri = found.get(mid)?.folder.URI || "";
         // Juste après un déplacement, le dossier d'arrivée n'est pas toujours à jour.
-        if (!uri && places.get(mid)?.moved > now) {
+        if (places.get(mid)?.moved > now) {
           continue;
         }
         places.set(mid, { uri, until: now + 60000 });
@@ -1633,6 +1633,30 @@ return Store;
             place: isArchive(hdr.folder) ? "archive"
               : hdr.folder.isSpecialFolder(Trash | Junk | Drafts | Templates | Queue, true) ? "aside" : "",
           }));
+        },
+        // Demande au serveur l'état réel d'un dossier.
+        async refreshFolder(uri) {
+          try {
+            folderByURI(uri)?.updateFolder(null);
+          } catch (error) {
+            console.error("Tâches et mails : actualisation du dossier", error);
+          }
+        },
+        // Nom du dossier, archivage activé ou non pour son compte, et dernière erreur d'archivage.
+        async folderInfo(uri) {
+          const folder = folderByURI(uri);
+          const identities = folder ? [...MailServices.accounts.getIdentitiesForServer(folder.server)] : [];
+          let error = "";
+          try {
+            // Thunderbird n'écrit l'échec d'un archivage que dans sa console.
+            const event = Cc["@mozilla.org/consoleAPI-storage;1"].getService(Ci.nsIConsoleAPIStorage).getEvents()
+              .findLast(e => /^Archive (filter )?failed/.test(e.arguments[0]) && Date.now() - e.timeStamp < 120000);
+            const code = Number(/\d+$/.exec(event?.arguments[0] || "")?.[0]);
+            error = code ? `erreur 0x${code.toString(16)}` : "";
+          } catch (exception) {
+            console.error("Tâches et mails : console", exception);
+          }
+          return { name: folderLabel(uri), error, archives: !identities.length || identities.some(i => i.archiveEnabled) };
         },
         // Où remettre un mail archivé : son dossier d'origine s'il existe encore, sinon la boîte de réception.
         async returnFolder(current, origin) {

@@ -73,6 +73,28 @@
         ]
       },
       {
+        "name": "refreshFolder",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "uri",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "name": "folderInfo",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          {
+            "name": "uri",
+            "type": "string"
+          }
+        ]
+      },
+      {
         "name": "returnFolder",
         "type": "function",
         "async": true,
