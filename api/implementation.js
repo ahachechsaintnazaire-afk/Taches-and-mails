@@ -285,10 +285,52 @@ var Store = {
       .map(fold).join("\r\n");
   },
 
+  esc: v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`),
+
+  // Couleur d'une priorité, comme dans le panneau : du cyan (peu urgent) au magenta puis au rouge (très urgent).
+  // En hexadécimal, car certaines messageries ignorent hsl().
+  prioColor(priority, s) {
+    const span = Math.max(1, s.prioMax - s.prioMin);
+    const rank = Math.min(1, Math.max(0, (s.highFirst ? priority - s.prioMin : s.prioMax - priority) / span));
+    const hue = Math.round(190 + 170 * rank);
+    const part = n => {
+      const k = (n + hue / 30) % 12;
+      return Math.round(255 * (0.45 - 0.405 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+    };
+    return `#${part(0)}${part(8)}${part(4)}`;
+  },
+
+  // Morceaux des mails produits (rapport et transfert). Tableaux et styles en ligne : c'est ce que
+  // toutes les messageries, Outlook compris, savent afficher.
+  html: {
+    font: "font-family:Segoe UI,Calibri,Arial,sans-serif;color:#1f2937;",
+    text: v => Store.esc(v).replace(/\n/g, "<br>"),
+    line: (style, html) => (html ? `<div style="${style}">${html}</div>` : ""),
+    // Encadré avec un trait de couleur à gauche. « border=1 » puis bordure retirée par le style : sinon,
+    // l'éditeur de Thunderbird entoure les tableaux de pointillés rouges.
+    card: (color, background, html) => `<table width="100%" cellpadding="0" cellspacing="0" border="1" `
+      + `style="border-collapse:collapse;border:none;margin:0;"><tr><td width="6" bgcolor="${color}" style="border:none;width:6px;background-color:${color};font-size:1px;">&nbsp;</td>`
+      + `<td bgcolor="${background}" style="border:none;background-color:${background};padding:12px 16px;${Store.html.font}">${html}</td></tr></table>`,
+    gap: px => `<div style="height:${px}px;line-height:${px}px;font-size:1px;">&nbsp;</div>`,
+    badge: (color, label) => `<span style="background-color:${color};color:#ffffff;font-size:13px;font-weight:bold;">&nbsp;${Store.esc(label)}&nbsp;</span>`,
+  },
+
+  // État et échéance d'une tâche, sur une ligne. Échéance dépassée en rouge, proche en orange.
+  statusLine(task, s, today) {
+    const parts = [`<b>${this.esc(s.states.find(x => x.id === task.state)?.name || "")}</b>`];
+    if (task.due) {
+      const week = new Date(Date.parse(today) + 7 * 864e5).toISOString().slice(0, 10);
+      const color = this.isClosed(task, s) || task.due > week ? "#4b5563" : task.due < today ? "#dc2626" : "#c2410c";
+      parts.push(`<span style="color:${color};font-weight:bold;">échéance ${task.due.split("-").reverse().join("/")}`
+        + `${color === "#dc2626" ? " (dépassée)" : ""}</span>`);
+    }
+    return parts.join(" &nbsp;·&nbsp; ");
+  },
+
   // Transfert d'une tâche à un collègue : objet, texte du mail et événement joint.
   transfer(task, s, mails, today, now = new Date()) {
     const fr = d => d.split("-").reverse().join("/");
-    const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const h = this.html;
     const head = [
       `Tâche : ${task.title}`,
       `État : ${s.states.find(x => x.id === task.state)?.name || ""}`,
@@ -298,32 +340,52 @@ var Store = {
     if (task.desc) {
       head.push("", task.desc);
     }
-    const blocks = mails.map(m => [
-      `--- Mail : ${m.subject}`,
-      m.author ? `De : ${m.author}` : "",
-      m.date ? `Date : ${m.date}` : "",
-      "",
-      m.missing ? "(mail introuvable : ni son texte ni sa pièce jointe ne sont inclus)"
-        : m.text.length > 4000
-          ? `${m.text.slice(0, 4000)}\n[… ${m.attached ? "suite dans le mail joint" : "texte coupé"}]` : m.text,
-      m.missing || m.attached ? "" : "(le mail d'origine n'a pas pu être joint)",
-    ].filter((line, i) => i === 3 || line).join("\n"));
-    const full = [...head, "", ...blocks.flatMap(b => [b, ""])].join("\n").trim();
+    const parts = mails.map(m => ({
+      title: m.subject,
+      from: [m.author ? `De : ${m.author}` : "", m.date ? `Date : ${m.date}` : ""].filter(Boolean),
+      text: m.missing ? "" : (m.text.length > 4000 ? m.text.slice(0, 4000) : m.text).replace(/\n\s*\n\s*\n/g, "\n\n").trim(),
+      note: m.missing ? "(mail introuvable : ni son texte ni sa pièce jointe ne sont inclus)"
+        : [m.text.length > 4000 ? `[… ${m.attached ? "suite dans le mail joint" : "texte coupé"}]` : "",
+          m.attached ? "" : "(le mail d'origine n'a pas pu être joint)"].filter(Boolean).join("\n"),
+    }));
+    // Texte simple pour l'agenda, mise en forme pour le mail.
+    const full = [...head, "", ...parts.flatMap(p =>
+      [[`--- Mail : ${p.title}`, ...p.from, "", p.text, p.note].filter((v, i, all) => v || all[i - 1]).join("\n"), ""])].join("\n").trim();
+    const small = "font-size:12px;color:#6b7280;margin-top:3px;";
+    const body = [
+      h.card(this.color(task.color), "#eef2f7", [
+        h.line("font-size:12px;color:#6b7280;", "TÂCHE TRANSMISE"),
+        h.line("font-size:22px;font-weight:bold;margin:4px 0 8px 0;", this.esc(task.title)),
+        h.line("font-size:14px;", `${h.badge(this.prioColor(task.priority, s), `Priorité ${task.priority}`)} &nbsp; `
+          + `${this.statusLine(task, s, today)}${task.due ? "" : ` &nbsp;·&nbsp; sans échéance (événement placé le ${fr(today)})`}`),
+      ].join("")),
+      task.desc ? h.gap(14) + h.card("#eab308", "#fefce8",
+        h.line("font-size:12px;font-weight:bold;color:#854d0e;margin-bottom:4px;", "COMMENTAIRE")
+        + h.line("font-size:15px;", h.text(task.desc))) : "",
+      parts.length ? h.gap(20) + h.line(`${h.font}font-size:17px;font-weight:bold;color:#1d4ed8;`,
+        parts.length > 1 ? `Les ${parts.length} mails liés` : "Le mail lié") : "",
+      ...parts.map(p => h.gap(10) + h.card("#93c5fd", "#f9fafb", [
+        h.line("font-size:15px;font-weight:bold;", this.esc(p.title)),
+        h.line(small, p.from.map(this.esc).join(" &nbsp;·&nbsp; ")),
+        h.line("font-size:13px;margin-top:10px;", h.text(p.text)),
+        h.line(`${small}font-style:italic;`, h.text(p.note)),
+      ].join(""))),
+      h.gap(10),
+    ].join("");
     return {
       subject: `Tâche : ${task.title}`,
-      body: `<div style="white-space: pre-wrap">${esc(full)}</div>`,
+      body,
       ics: this.ics({ uid: task.id, title: task.title, description: full, date: task.due || today, now }),
     };
   },
 
-  // Rapport HTML : liste imbriquée suivant l'arborescence des dossiers.
+  // Rapport HTML : un titre par dossier, un encadré par tâche.
   report(tasks, s, today) {
     const r = s.report;
     const fr = d => (d ? d.split("-").reverse().join("/") : "");
-    const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const h = this.html;
     const fill = (text, values) =>
       text.replace(/\{(\w+)\}/g, (all, key) => (key in values ? values[key] : all));
-    const html = text => esc(text).replace(/\n/g, "<br>");
     const root = { tasks: [], children: new Map() };
     for (const t of this.sort(tasks.filter(x => r.states.includes(x.state)), s)) {
       let node = root;
@@ -349,17 +411,38 @@ var Store = {
       dossier: this.folderName(t.folder),
       mails: t.mails.map(m => `mail : ${m.subject}`).join("\n"),
     }).replace(/ +$/gm, "").replace(/\n{2,}/g, "\n").trim();
-    const list = node => {
-      const items = node.tasks.map(t => `<li>${html(line(t))}</li>`);
-      for (const [name, child] of [...node.children].sort((a, b) => a[0].localeCompare(b[0]))) {
-        items.push(`<li><b>${esc(name)}</b>${list(child)}</li>`);
+    // Objets des mails, sans répéter « Re: » et « Tr: » d'une même conversation.
+    const subjects = t => {
+      const count = new Map();
+      for (const m of t.mails) {
+        const name = m.subject.replace(/^(\s*(re|tr|fw|fwd|réf)\s*:\s*)+/i, "").trim() || "(sans objet)";
+        count.set(name, (count.get(name) || 0) + 1);
       }
-      return `<ul>${items.join("")}</ul>`;
+      return [...count].map(([name, n]) => `✉ ${this.esc(name)}${n > 1 ? ` <b>(${n} mails)</b>` : ""}`).join("<br>");
     };
+    // Une présentation personnalisée dans les réglages reste utilisée telle quelle.
+    const custom = r.line.replace(/\r/g, "").trim() !== this.DEFAULTS.report.line;
+    const card = t => h.card(this.color(t.color), "#f8fafc", custom ? h.line("font-size:14px;", h.text(line(t))) : [
+      h.line("font-size:16px;font-weight:bold;", `${h.badge(this.prioColor(t.priority, s), t.priority)} &nbsp;${this.esc(t.title)}`),
+      h.line("font-size:13px;color:#4b5563;margin-top:4px;", this.statusLine(t, s, today)),
+      h.line("font-size:14px;margin-top:8px;", h.text(t.desc.trim())),
+      h.line("font-size:12px;color:#6b7280;margin-top:8px;", subjects(t)),
+    ].join(""));
+    const sections = (node, path) => [
+      node.tasks.length ? h.gap(22) + h.line(`${h.font}font-size:17px;font-weight:bold;color:#1d4ed8;border-bottom:2px solid #bfdbfe;padding-bottom:4px;`,
+        `${this.esc(path.join(" › "))} <span style="font-size:13px;font-weight:normal;color:#6b7280;">(${node.tasks.length})</span>`) : "",
+      ...node.tasks.map(t => h.gap(10) + card(t)),
+      ...[...node.children].sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([name, child]) => sections(child, [...path, /^inbox$/i.test(name) ? "Boîte de réception" : name])),
+    ].join("");
     const date = fr(today);
+    const [title, ...intro] = fill(r.header, { date }).trim().split("\n");
     return {
       subject: fill(r.subject, { date }),
-      body: `<p>${html(fill(r.header, { date }))}</p>${list(root)}<p>${html(fill(r.footer, { date }))}</p>`,
+      body: h.line(`${h.font}font-size:24px;font-weight:bold;`, this.esc(title))
+        + h.line(`${h.font}font-size:14px;margin-top:6px;`, h.text(intro.join("\n").trim()))
+        + sections(root, []) + h.gap(22)
+        + h.line(`${h.font}font-size:14px;`, h.text(fill(r.footer, { date }))),
     };
   },
 };
@@ -367,7 +450,7 @@ return Store;
     })();
     // </store>
     // <css>
-    const CSS = "/* Le panneau conserve le thème et le redimensionnement de Thunderbird. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }\n#tm-panel { --tm-border: color-mix(in srgb, currentColor 15%, transparent); --tm-soft: color-mix(in srgb, currentColor 5%, transparent); flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: .95em; gap: 5px; padding: 0 5px 5px; }\n#tm-panel .tm-head { display: flex; gap: 5px; align-items: center; padding: 0 2px; flex: none; }\n#tm-panel .tm-head input[type=text] { flex: 1; min-width: 0; }\n#tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }\n#tm-panel .tm-search { flex: none; margin: 0 2px; }\n#tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }\n#tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }\n#tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }\n#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); }\n#tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }\n/* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */\n#tm-panel .tm-line { cursor: pointer; min-height: 25px; }\n#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 4px; }\n#tm-panel .tm-title { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }\n#tm-panel .done .tm-title { text-decoration: line-through; opacity: .6; }\n#tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }\n#tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }\n#tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }\n#tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }\n#tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }\n#tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }\n#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-notice[hidden], #tm-panel .tm-wide[hidden] { display: none; }\n#tm-panel .tm-notice { flex: none; margin: 0 2px; text-align: start; white-space: pre-line; overflow-wrap: anywhere; border-color: #d97706; background: color-mix(in srgb, #d97706 15%, transparent); }\n#tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }\n#tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }\n#tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }\n#tm-panel .tm-card-options input { accent-color: var(--tm-task-color); }\n#tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }\n#tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }\n#tm-panel .tm-palette { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }\n#tm-panel .tm-swatch { appearance: none !important; box-sizing: border-box !important; flex: 0 0 22px !important; width: 22px !important; min-width: 22px !important; max-width: 22px !important; height: 22px !important; min-height: 22px !important; max-height: 22px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--tm-border); border-radius: 50%; color: white; font-weight: bold; cursor: pointer; margin: 0; padding: 0; }\n#tm-panel .tm-swatch[aria-pressed=true] { outline: 2px solid CanvasText; outline-offset: 2px; }\n#tm-panel .tm-badge { flex: none; min-width: 1.7em; text-align: center; color: white; font-weight: bold; border-radius: 3px; }\n#tm-panel .tm-state { flex: none; width: 4em; font-size: .88em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n#tm-panel .tm-date { flex: none; font-size: .88em; opacity: .85; }\n#tm-panel .soon, #tm-panel .late { opacity: 1; }\n#tm-panel .soon { color: #d97706; font-weight: bold; }\n#tm-panel .late { color: #e0393e; font-weight: bold; }\n#tm-panel .tm-field { margin: 5px 0; }\n#tm-panel .tm-field > span:first-child { width: 5.7em; flex: none; opacity: .8; font-size: .9em; }\n#tm-panel .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-panel .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-panel .tm-field menulist { min-width: 0; margin: 0; font-size: .9em; }\n#tm-panel .tm-desc { width: 100%; resize: vertical; font-size: .9em; }\n#tm-panel .tm-folder { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-place { font-size: .9em; font-weight: 600; opacity: .85; margin: 7px 0 2px; }\n#tm-panel .tm-mail { display: flex; align-items: center; gap: 4px; padding: 3px 5px; margin: 3px 0; border-radius: 4px; background: var(--tm-soft); cursor: pointer; }\n#tm-panel .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-mail:hover span { text-decoration: underline; }\n#tm-panel .tm-transfer { font-size: .9em; }\n#tm-panel .tm-delete { font-size: .85em; color: #d54848; }\n#tm-panel .tm-drop { outline: 2px dashed #3b82f6; outline-offset: -2px; }\n#tm-panel .tm-empty { padding: 8px; opacity: .7; }\n/* Les lignes recyclées par Thunderbird sont recolorées selon leur index courant. */\n#threadTree [data-tm-colored] { box-shadow: inset 4px 0 var(--tm-mail-color); }\n#threadTree [data-tm-colored]:not(.selected):not([aria-selected=true]):not(:hover) { background-color: color-mix(in srgb, var(--tm-mail-color) 13%, transparent) !important; }\n#tm-panel .tm-heading { font-weight: 700; font-size: 1em; padding: 2px 3px; }\n#threadTree [data-tm-colored] > td:first-child { box-shadow: inset 3px 0 var(--tm-mail-color); }\n#tm-panel .tm-check[hidden] { display: none !important; }\n#tm-panel .tm-mail.tm-mail-painted { border-inline-start: 3px solid var(--tm-task-color); background: color-mix(in srgb, var(--tm-task-color) 13%, transparent); }\n#tm-panel .tm-scope-error { flex-basis: 100%; color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }\n#tm-panel .tm-scope-error[hidden] { display: none; }\n";
+    const CSS = "/* Le panneau conserve le thème et le redimensionnement de Thunderbird. */\n#folderPane > #folderTree { flex: 1 1 0; min-height: 0; }\n#tm-split { flex: 0 0 7px; touch-action: none; cursor: ns-resize; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }\n#tm-panel { --tm-border: color-mix(in srgb, currentColor 15%, transparent); --tm-soft: color-mix(in srgb, currentColor 5%, transparent); flex: 0 1 auto; display: flex; flex-direction: column; min-height: 80px; overflow: hidden; font-size: .95em; gap: 5px; padding: 0 5px 5px; }\n#tm-panel .tm-head { display: flex; gap: 5px; align-items: center; padding: 0 2px; flex: none; }\n#tm-panel .tm-head input[type=text] { flex: 1; min-width: 0; }\n#tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }\n/* Créer (vert, bouton +) et chercher (arrondi, neutre) ne doivent pas se confondre. */\n#tm-panel .tm-create { flex: 1; min-width: 0; display: flex; border: 2px solid #16a34a; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, #16a34a 12%, transparent); }\n#tm-panel .tm-create:focus-within { outline: 2px solid color-mix(in srgb, #16a34a 45%, transparent); }\n#tm-panel .tm-create .tm-new { border: 0; border-radius: 0; background: transparent; outline: none; margin: 0; font-weight: 600; }\n#tm-panel .tm-plus { flex: none; width: 2em; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #16a34a; color: white; font: inherit; font-size: 1.15em; font-weight: bold; cursor: pointer; }\n#tm-panel .tm-plus:hover { background: #15803d; }\n#tm-panel .tm-search { flex: none; margin: 0 2px; appearance: none; border-radius: 999px !important; padding: 4px 12px !important; background-image: none !important; }\n#tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }\n#tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }\n#tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }\n#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); box-shadow: 0 0 0 2px #2563a6; }\n#tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }\n/* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */\n#tm-panel .tm-line { cursor: pointer; min-height: 25px; }\n#tm-panel .tm-line:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 4px; }\n#tm-panel .tm-title { flex: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }\n#tm-panel .done .tm-title { text-decoration: line-through; opacity: .6; }\n#tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }\n#tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }\n#tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }\n#tm-panel .tm-open { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }\n#tm-panel .tm-open.on { background: color-mix(in srgb, currentColor 18%, transparent); }\n#tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }\n#tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }\n#tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-notice[hidden], #tm-panel .tm-wide[hidden] { display: none; }\n#tm-panel .tm-notice { flex: none; margin: 0 2px; text-align: start; white-space: pre-line; overflow-wrap: anywhere; border-color: #d97706; background: color-mix(in srgb, #d97706 15%, transparent); }\n#tm-panel .tm-warning { flex: none; margin: 0 2px; text-align: start; color: #e0393e; font-weight: bold; }\n#tm-panel .tm-wide { flex: none; display: flex; flex-wrap: wrap; gap: 1px 14px; padding: 3px 7px; border: 1px solid var(--tm-border); border-radius: 6px; margin: 0 2px; background: var(--tm-soft); }\n#tm-panel .tm-card-options { display: flex; flex-wrap: wrap; gap: 1px 14px; }\n#tm-panel .tm-card-options input { accent-color: var(--tm-task-color); }\n#tm-panel .tm-check { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; padding: 2px 0; }\n#tm-panel .tm-check input { flex: none; margin: 0; accent-color: #2563a6; }\n#tm-panel .tm-palette { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }\n#tm-panel .tm-swatch { appearance: none !important; box-sizing: border-box !important; flex: 0 0 22px !important; width: 22px !important; min-width: 22px !important; max-width: 22px !important; height: 22px !important; min-height: 22px !important; max-height: 22px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid var(--tm-border); border-radius: 50%; color: white; font-weight: bold; cursor: pointer; margin: 0; padding: 0; }\n#tm-panel .tm-swatch[aria-pressed=true] { outline: 2px solid CanvasText; outline-offset: 2px; }\n#tm-panel .tm-badge { flex: none; min-width: 1.7em; text-align: center; color: white; font-weight: bold; border-radius: 3px; }\n#tm-panel .tm-state { flex: none; width: 4em; font-size: .88em; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n#tm-panel .tm-date { flex: none; font-size: .88em; opacity: .85; }\n#tm-panel .soon, #tm-panel .late { opacity: 1; }\n#tm-panel .soon { color: #d97706; font-weight: bold; }\n#tm-panel .late { color: #e0393e; font-weight: bold; }\n#tm-panel .tm-field { margin: 5px 0; }\n#tm-panel .tm-field > span:first-child { width: 5.7em; flex: none; opacity: .8; font-size: .9em; }\n#tm-panel .tm-field > :last-child { flex: 1; min-width: 0; }\n#tm-panel .tm-views menulist { flex: 1; min-width: 0; margin: 0; }\n#tm-panel .tm-field menulist { min-width: 0; margin: 0; font-size: .9em; }\n#tm-panel .tm-desc { width: 100%; resize: vertical; font-size: .9em; }\n#tm-panel .tm-folder { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-place { font-size: .9em; font-weight: 600; opacity: .85; margin: 7px 0 2px; }\n#tm-panel .tm-mail { display: flex; align-items: center; gap: 4px; padding: 3px 5px; margin: 3px 0; border-radius: 4px; background: var(--tm-soft); cursor: pointer; }\n#tm-panel .tm-mail span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n#tm-panel .tm-mail:hover span { text-decoration: underline; }\n#tm-panel .tm-transfer { font-size: .9em; }\n#tm-panel .tm-delete { font-size: .85em; color: #d54848; }\n#tm-panel .tm-drop { outline: 2px dashed #3b82f6; outline-offset: -2px; }\n#tm-panel .tm-empty { padding: 8px; opacity: .7; }\n/* Les lignes recyclées par Thunderbird sont recolorées selon leur index courant. */\n#threadTree [data-tm-colored] { box-shadow: inset 4px 0 var(--tm-mail-color); }\n#threadTree [data-tm-colored]:not(.selected):not([aria-selected=true]):not(:hover) { background-color: color-mix(in srgb, var(--tm-mail-color) 13%, transparent) !important; }\n#tm-panel .tm-heading { font-weight: 700; font-size: 1em; padding: 2px 3px; }\n#threadTree [data-tm-colored] > td:first-child { box-shadow: inset 3px 0 var(--tm-mail-color); }\n#tm-panel .tm-check[hidden] { display: none !important; }\n#tm-panel .tm-mail.tm-mail-painted { border-inline-start: 3px solid var(--tm-task-color); background: color-mix(in srgb, var(--tm-task-color) 13%, transparent); }\n#tm-panel .tm-scope-error { flex-basis: 100%; color: #e87979; font-size: .85em; white-space: normal; overflow-wrap: anywhere; }\n#tm-panel .tm-scope-error[hidden] { display: none; }\n";
     // </css>
     const COLUMN = "tachesMails";
     const termId = `tachesmails#link-${Date.now()}`;
@@ -1245,11 +1328,8 @@ return Store;
       for (const t of visible) {
         const update = change => send({ type: "update", id: t.id, ...change });
         const closed = Store.isClosed(t, settings);
-        const rank = (settings.highFirst ? t.priority - settings.prioMin : settings.prioMax - t.priority) /
-          Math.max(1, settings.prioMax - settings.prioMin);
-        // Du cyan (peu urgent) au magenta puis au rouge (très urgent).
         const badge = make(doc, "span", { className: "tm-badge", textContent: String(t.priority) });
-        badge.style.backgroundColor = `hsl(${Math.round(190 + 170 * Math.min(1, Math.max(0, rank)))}, 90%, 45%)`;
+        badge.style.backgroundColor = Store.prioColor(t.priority, settings);
         const sub = view !== "all" && folder && t.folder.startsWith(`${folder}/`);
         const due = t.due && !closed ? (t.due < today() ? " late" : t.due <= soon ? " soon" : "") : "";
         const options = mailOptions(win, t);
@@ -1259,16 +1339,18 @@ return Store;
         }
         const row = make(doc, "div", { className: "tm-row tm-line", draggable: true,
           title: [t.title, `Priorité ${t.priority}`, t.due && `Échéance ${fr(t.due)}`, Store.folderName(t.folder)]
+            .concat(!t.mails.length ? "Cliquer : ouvrir la fiche" : state.filter === t.id ? "Cliquer : tout réafficher"
+              : Store.scope(t.scope) === "person" ? "Cliquer : afficher les mails de ses correspondants"
+                : "Cliquer : n'afficher que ses mails")
             .filter(Boolean).join("\n"),
-          onclick: () => update({ open: !t.open }) },
-          make(doc, "button", { className: `tm-btn tm-filter${state.filter === t.id ? " on" : ""}`,
+          // Sans mail lié, il n'y a rien à filtrer : le clic ouvre la fiche.
+          onclick: () => (t.mails.length || state.filter === t.id ? toggleFilter(win, t.id) : update({ open: !t.open })) },
+          make(doc, "button", { className: `tm-btn tm-open${t.open ? " on" : ""}`,
             textContent: t.mails.length ? `✉${t.mails.length}` : "–",
-            title: Store.scope(t.scope) === "person"
-              ? "Afficher tous les mails des correspondants de cette tâche"
-              : "N'afficher que les mails de cette tâche, tous dossiers confondus",
+            title: t.open ? "Refermer la fiche de la tâche" : "Ouvrir la fiche de la tâche",
             onclick: e => {
               e.stopPropagation();
-              toggleFilter(win, t.id);
+              update({ open: !t.open });
             } }),
           badge,
           make(doc, "span", { className: "tm-state",
@@ -1403,14 +1485,23 @@ return Store;
       });
 
       const add = extra => send({ type: "add", folder: currentFolder(win)?.URI || "", ...extra });
-      const input = make(doc, "input", { type: "text", placeholder: "Nouvelle tâche + Entrée" });
-      input.addEventListener("keydown", e => {
-        if (e.key === "Enter" && input.value.trim()) {
+      const input = make(doc, "input", { type: "text", placeholder: "Nouvelle tâche…", className: "tm-new",
+        title: "Tapez un titre, puis Entrée ou +" });
+      const create = () => {
+        if (input.value.trim()) {
           add({ title: input.value.trim() });
           input.value = "";
         }
+        input.focus();
+      };
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          create();
+        }
       });
-      const head = make(doc, "div", { className: "tm-head" }, input,
+      const head = make(doc, "div", { className: "tm-head" },
+        make(doc, "div", { className: "tm-create" }, input,
+          make(doc, "button", { className: "tm-plus", textContent: "+", title: "Créer la tâche", onclick: create })),
         make(doc, "button", { className: "tm-btn tm-collapse", textContent: "⊟", title: "Tout replier",
           onclick: () => send({ type: "collapse" }) }),
         make(doc, "button", { className: "tm-btn tm-report", textContent: "📄", title: "Rapport des tâches",
@@ -1430,7 +1521,7 @@ return Store;
       // Déposer dans le vide ou sur la barre du haut crée une nouvelle tâche.
       dropZone(head, mails => add({ mails }));
       dropZone(list, mails => add({ mails }));
-      const filterText = make(doc, "input", { type: "search", placeholder: "Filtrer les tâches…",
+      const filterText = make(doc, "input", { type: "search", placeholder: "🔍 Rechercher une tâche…",
         className: "tm-search", value: search,
         oninput: e => {
           search = e.target.value;

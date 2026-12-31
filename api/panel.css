@@ -5,11 +5,17 @@
 #tm-panel .tm-head { display: flex; gap: 5px; align-items: center; padding: 0 2px; flex: none; }
 #tm-panel .tm-head input[type=text] { flex: 1; min-width: 0; }
 #tm-panel input:not([type=checkbox]), #tm-panel textarea { min-width: 0; border: 1px solid var(--tm-border); border-radius: 6px; background: var(--tm-soft); color: inherit; padding: 5px; font: inherit; box-sizing: border-box; }
-#tm-panel .tm-search { flex: none; margin: 0 2px; }
+/* Créer (vert, bouton +) et chercher (arrondi, neutre) ne doivent pas se confondre. */
+#tm-panel .tm-create { flex: 1; min-width: 0; display: flex; border: 2px solid #16a34a; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, #16a34a 12%, transparent); }
+#tm-panel .tm-create:focus-within { outline: 2px solid color-mix(in srgb, #16a34a 45%, transparent); }
+#tm-panel .tm-create .tm-new { border: 0; border-radius: 0; background: transparent; outline: none; margin: 0; font-weight: 600; }
+#tm-panel .tm-plus { flex: none; width: 2em; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #16a34a; color: white; font: inherit; font-size: 1.15em; font-weight: bold; cursor: pointer; }
+#tm-panel .tm-plus:hover { background: #15803d; }
+#tm-panel .tm-search { flex: none; margin: 0 2px; appearance: none; border-radius: 999px !important; padding: 4px 12px !important; background-image: none !important; }
 #tm-panel .tm-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 0 1px 5px; }
 #tm-panel .tm-task { border: 1px solid transparent; border-inline-start: 4px solid var(--tm-task-color, #64748b); border-radius: 4px; padding: 0 3px; margin: 0 0 2px; }
 #tm-panel .tm-task.open { border-color: var(--tm-border); border-inline-start-color: var(--tm-task-color, #64748b); padding-bottom: 7px; margin: 4px 0; background: var(--tm-soft); }
-#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); }
+#tm-panel .tm-task.tm-active { background: color-mix(in srgb, var(--tm-task-color) 18%, transparent); box-shadow: 0 0 0 2px #2563a6; }
 #tm-panel .tm-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
 /* Une seule ligne par tâche repliée : mails, priorité, état, titre, échéance. */
 #tm-panel .tm-line { cursor: pointer; min-height: 25px; }
@@ -19,8 +25,9 @@
 #tm-panel .tm-btn { background: transparent; border: 1px solid transparent; border-radius: 5px; color: inherit; cursor: pointer; padding: 4px 5px; min-width: 0; margin: 0; font: inherit; }
 #tm-panel .tm-btn:hover { background: var(--tm-soft); border-color: var(--tm-border); }
 #tm-panel .tm-btn:focus-visible, #tm-panel .tm-swatch:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
-#tm-panel .tm-filter { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }
-#tm-panel .tm-filter.on, #tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }
+#tm-panel .tm-open { flex: none; min-width: 2.7em; padding: 1px 3px; text-align: center; }
+#tm-panel .tm-open.on { background: color-mix(in srgb, currentColor 18%, transparent); }
+#tm-panel .tm-banner { background: #2563a6; color: white; border-radius: 6px; }
 #tm-panel .tm-banner { flex: none; text-align: start; padding: 6px 8px; border: 0; margin: 0 2px; cursor: pointer; font: inherit; white-space: normal; }
 #tm-panel .tm-banner[hidden], #tm-panel .tm-warning[hidden], #tm-panel .tm-notice[hidden], #tm-panel .tm-wide[hidden] { display: none; }
 #tm-panel .tm-notice { flex: none; margin: 0 2px; text-align: start; white-space: pre-line; overflow-wrap: anywhere; border-color: #d97706; background: color-mix(in srgb, #d97706 15%, transparent); }

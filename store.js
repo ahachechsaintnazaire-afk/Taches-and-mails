@@ -270,10 +270,52 @@ var Store = {
       .map(fold).join("\r\n");
   },
 
+  esc: v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`),
+
+  // Couleur d'une priorité, comme dans le panneau : du cyan (peu urgent) au magenta puis au rouge (très urgent).
+  // En hexadécimal, car certaines messageries ignorent hsl().
+  prioColor(priority, s) {
+    const span = Math.max(1, s.prioMax - s.prioMin);
+    const rank = Math.min(1, Math.max(0, (s.highFirst ? priority - s.prioMin : s.prioMax - priority) / span));
+    const hue = Math.round(190 + 170 * rank);
+    const part = n => {
+      const k = (n + hue / 30) % 12;
+      return Math.round(255 * (0.45 - 0.405 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0");
+    };
+    return `#${part(0)}${part(8)}${part(4)}`;
+  },
+
+  // Morceaux des mails produits (rapport et transfert). Tableaux et styles en ligne : c'est ce que
+  // toutes les messageries, Outlook compris, savent afficher.
+  html: {
+    font: "font-family:Segoe UI,Calibri,Arial,sans-serif;color:#1f2937;",
+    text: v => Store.esc(v).replace(/\n/g, "<br>"),
+    line: (style, html) => (html ? `<div style="${style}">${html}</div>` : ""),
+    // Encadré avec un trait de couleur à gauche. « border=1 » puis bordure retirée par le style : sinon,
+    // l'éditeur de Thunderbird entoure les tableaux de pointillés rouges.
+    card: (color, background, html) => `<table width="100%" cellpadding="0" cellspacing="0" border="1" `
+      + `style="border-collapse:collapse;border:none;margin:0;"><tr><td width="6" bgcolor="${color}" style="border:none;width:6px;background-color:${color};font-size:1px;">&nbsp;</td>`
+      + `<td bgcolor="${background}" style="border:none;background-color:${background};padding:12px 16px;${Store.html.font}">${html}</td></tr></table>`,
+    gap: px => `<div style="height:${px}px;line-height:${px}px;font-size:1px;">&nbsp;</div>`,
+    badge: (color, label) => `<span style="background-color:${color};color:#ffffff;font-size:13px;font-weight:bold;">&nbsp;${Store.esc(label)}&nbsp;</span>`,
+  },
+
+  // État et échéance d'une tâche, sur une ligne. Échéance dépassée en rouge, proche en orange.
+  statusLine(task, s, today) {
+    const parts = [`<b>${this.esc(s.states.find(x => x.id === task.state)?.name || "")}</b>`];
+    if (task.due) {
+      const week = new Date(Date.parse(today) + 7 * 864e5).toISOString().slice(0, 10);
+      const color = this.isClosed(task, s) || task.due > week ? "#4b5563" : task.due < today ? "#dc2626" : "#c2410c";
+      parts.push(`<span style="color:${color};font-weight:bold;">échéance ${task.due.split("-").reverse().join("/")}`
+        + `${color === "#dc2626" ? " (dépassée)" : ""}</span>`);
+    }
+    return parts.join(" &nbsp;·&nbsp; ");
+  },
+
   // Transfert d'une tâche à un collègue : objet, texte du mail et événement joint.
   transfer(task, s, mails, today, now = new Date()) {
     const fr = d => d.split("-").reverse().join("/");
-    const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const h = this.html;
     const head = [
       `Tâche : ${task.title}`,
       `État : ${s.states.find(x => x.id === task.state)?.name || ""}`,
@@ -283,32 +325,52 @@ var Store = {
     if (task.desc) {
       head.push("", task.desc);
     }
-    const blocks = mails.map(m => [
-      `--- Mail : ${m.subject}`,
-      m.author ? `De : ${m.author}` : "",
-      m.date ? `Date : ${m.date}` : "",
-      "",
-      m.missing ? "(mail introuvable : ni son texte ni sa pièce jointe ne sont inclus)"
-        : m.text.length > 4000
-          ? `${m.text.slice(0, 4000)}\n[… ${m.attached ? "suite dans le mail joint" : "texte coupé"}]` : m.text,
-      m.missing || m.attached ? "" : "(le mail d'origine n'a pas pu être joint)",
-    ].filter((line, i) => i === 3 || line).join("\n"));
-    const full = [...head, "", ...blocks.flatMap(b => [b, ""])].join("\n").trim();
+    const parts = mails.map(m => ({
+      title: m.subject,
+      from: [m.author ? `De : ${m.author}` : "", m.date ? `Date : ${m.date}` : ""].filter(Boolean),
+      text: m.missing ? "" : (m.text.length > 4000 ? m.text.slice(0, 4000) : m.text).replace(/\n\s*\n\s*\n/g, "\n\n").trim(),
+      note: m.missing ? "(mail introuvable : ni son texte ni sa pièce jointe ne sont inclus)"
+        : [m.text.length > 4000 ? `[… ${m.attached ? "suite dans le mail joint" : "texte coupé"}]` : "",
+          m.attached ? "" : "(le mail d'origine n'a pas pu être joint)"].filter(Boolean).join("\n"),
+    }));
+    // Texte simple pour l'agenda, mise en forme pour le mail.
+    const full = [...head, "", ...parts.flatMap(p =>
+      [[`--- Mail : ${p.title}`, ...p.from, "", p.text, p.note].filter((v, i, all) => v || all[i - 1]).join("\n"), ""])].join("\n").trim();
+    const small = "font-size:12px;color:#6b7280;margin-top:3px;";
+    const body = [
+      h.card(this.color(task.color), "#eef2f7", [
+        h.line("font-size:12px;color:#6b7280;", "TÂCHE TRANSMISE"),
+        h.line("font-size:22px;font-weight:bold;margin:4px 0 8px 0;", this.esc(task.title)),
+        h.line("font-size:14px;", `${h.badge(this.prioColor(task.priority, s), `Priorité ${task.priority}`)} &nbsp; `
+          + `${this.statusLine(task, s, today)}${task.due ? "" : ` &nbsp;·&nbsp; sans échéance (événement placé le ${fr(today)})`}`),
+      ].join("")),
+      task.desc ? h.gap(14) + h.card("#eab308", "#fefce8",
+        h.line("font-size:12px;font-weight:bold;color:#854d0e;margin-bottom:4px;", "COMMENTAIRE")
+        + h.line("font-size:15px;", h.text(task.desc))) : "",
+      parts.length ? h.gap(20) + h.line(`${h.font}font-size:17px;font-weight:bold;color:#1d4ed8;`,
+        parts.length > 1 ? `Les ${parts.length} mails liés` : "Le mail lié") : "",
+      ...parts.map(p => h.gap(10) + h.card("#93c5fd", "#f9fafb", [
+        h.line("font-size:15px;font-weight:bold;", this.esc(p.title)),
+        h.line(small, p.from.map(this.esc).join(" &nbsp;·&nbsp; ")),
+        h.line("font-size:13px;margin-top:10px;", h.text(p.text)),
+        h.line(`${small}font-style:italic;`, h.text(p.note)),
+      ].join(""))),
+      h.gap(10),
+    ].join("");
     return {
       subject: `Tâche : ${task.title}`,
-      body: `<div style="white-space: pre-wrap">${esc(full)}</div>`,
+      body,
       ics: this.ics({ uid: task.id, title: task.title, description: full, date: task.due || today, now }),
     };
   },
 
-  // Rapport HTML : liste imbriquée suivant l'arborescence des dossiers.
+  // Rapport HTML : un titre par dossier, un encadré par tâche.
   report(tasks, s, today) {
     const r = s.report;
     const fr = d => (d ? d.split("-").reverse().join("/") : "");
-    const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const h = this.html;
     const fill = (text, values) =>
       text.replace(/\{(\w+)\}/g, (all, key) => (key in values ? values[key] : all));
-    const html = text => esc(text).replace(/\n/g, "<br>");
     const root = { tasks: [], children: new Map() };
     for (const t of this.sort(tasks.filter(x => r.states.includes(x.state)), s)) {
       let node = root;
@@ -334,17 +396,38 @@ var Store = {
       dossier: this.folderName(t.folder),
       mails: t.mails.map(m => `mail : ${m.subject}`).join("\n"),
     }).replace(/ +$/gm, "").replace(/\n{2,}/g, "\n").trim();
-    const list = node => {
-      const items = node.tasks.map(t => `<li>${html(line(t))}</li>`);
-      for (const [name, child] of [...node.children].sort((a, b) => a[0].localeCompare(b[0]))) {
-        items.push(`<li><b>${esc(name)}</b>${list(child)}</li>`);
+    // Objets des mails, sans répéter « Re: » et « Tr: » d'une même conversation.
+    const subjects = t => {
+      const count = new Map();
+      for (const m of t.mails) {
+        const name = m.subject.replace(/^(\s*(re|tr|fw|fwd|réf)\s*:\s*)+/i, "").trim() || "(sans objet)";
+        count.set(name, (count.get(name) || 0) + 1);
       }
-      return `<ul>${items.join("")}</ul>`;
+      return [...count].map(([name, n]) => `✉ ${this.esc(name)}${n > 1 ? ` <b>(${n} mails)</b>` : ""}`).join("<br>");
     };
+    // Une présentation personnalisée dans les réglages reste utilisée telle quelle.
+    const custom = r.line.replace(/\r/g, "").trim() !== this.DEFAULTS.report.line;
+    const card = t => h.card(this.color(t.color), "#f8fafc", custom ? h.line("font-size:14px;", h.text(line(t))) : [
+      h.line("font-size:16px;font-weight:bold;", `${h.badge(this.prioColor(t.priority, s), t.priority)} &nbsp;${this.esc(t.title)}`),
+      h.line("font-size:13px;color:#4b5563;margin-top:4px;", this.statusLine(t, s, today)),
+      h.line("font-size:14px;margin-top:8px;", h.text(t.desc.trim())),
+      h.line("font-size:12px;color:#6b7280;margin-top:8px;", subjects(t)),
+    ].join(""));
+    const sections = (node, path) => [
+      node.tasks.length ? h.gap(22) + h.line(`${h.font}font-size:17px;font-weight:bold;color:#1d4ed8;border-bottom:2px solid #bfdbfe;padding-bottom:4px;`,
+        `${this.esc(path.join(" › "))} <span style="font-size:13px;font-weight:normal;color:#6b7280;">(${node.tasks.length})</span>`) : "",
+      ...node.tasks.map(t => h.gap(10) + card(t)),
+      ...[...node.children].sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([name, child]) => sections(child, [...path, /^inbox$/i.test(name) ? "Boîte de réception" : name])),
+    ].join("");
     const date = fr(today);
+    const [title, ...intro] = fill(r.header, { date }).trim().split("\n");
     return {
       subject: fill(r.subject, { date }),
-      body: `<p>${html(fill(r.header, { date }))}</p>${list(root)}<p>${html(fill(r.footer, { date }))}</p>`,
+      body: h.line(`${h.font}font-size:24px;font-weight:bold;`, this.esc(title))
+        + h.line(`${h.font}font-size:14px;margin-top:6px;`, h.text(intro.join("\n").trim()))
+        + sections(root, []) + h.gap(22)
+        + h.line(`${h.font}font-size:14px;`, h.text(fill(r.footer, { date }))),
     };
   },
 };

@@ -28,9 +28,9 @@ Pour ne rien archiver, décochez l'option dans les [réglages](Reglages.md#mails
 
 ## N'afficher que les mails de la tâche
 
-Cliquez sur **✉** à gauche de la tâche. La liste des mails ne montre plus que ceux de la tâche, **quel que soit leur dossier**. En affichage tableau, la colonne « Emplacement » indique où se trouve chaque mail.
+Cliquez sur la tâche, par exemple sur son titre. La liste des mails ne montre plus que ceux de la tâche, **quel que soit leur dossier**. En affichage tableau, la colonne « Emplacement » indique où se trouve chaque mail.
 
-Pour tout réafficher, cliquez sur le bandeau bleu, de nouveau sur ✉, ou sur un dossier.
+Pour tout réafficher, cliquez sur le bandeau bleu, de nouveau sur la tâche, ou sur un dossier.
 
 ## Tous les correspondants
 
@@ -44,7 +44,7 @@ Quand le filtre est actif, cochez **Tous les correspondants**, sous le bandeau b
 
 Décochez la case pour revenir aux seuls mails liés. Cliquez sur le bandeau bleu ou sur un dossier pour tout réafficher.
 
-La case se trouve aussi dans la fiche de la tâche. Votre choix est retenu pour chaque tâche : le prochain clic sur ✉ l'applique.
+La case se trouve aussi dans la fiche de la tâche. Votre choix est retenu pour chaque tâche : le prochain clic sur la tâche l'applique.
 
 L'ancienne option « Élargir aux conversations » a été retirée dans la version 1.7.0.
 

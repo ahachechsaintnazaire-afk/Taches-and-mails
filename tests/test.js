@@ -16,7 +16,10 @@ assert.equal(Store.apply(l, { type: "folderMoved", from: "imap://x/INBOX", to: "
 assert.equal(Store.filter(l, S, { view: "sub", folder: "imap://x/INBOX", today: "2026-12-25" }).length, 1);
 assert.equal(Store.filter(l, S, { view: "hot", today: "2026-12-25" }).length, 0);
 const rep = Store.report(l, S, "2026-12-25");
-assert.match(rep.body, /<b>INBOX<\/b><ul><li><b>A<\/b><ul><li>- \[5\] T \(à faire\)<br>mail : s<\/li>/);
+assert.match(rep.body, /Boîte de réception › A .*&nbsp;5&nbsp;<\/span> &nbsp;T<\/div>.*<b>à faire<\/b>.*✉ s</);
+const perso = Store.report([{ ...l[0], title: "<T>" }], { ...S, report: { ...S.report, line: "* {titre} {etat}" } }, "2026-12-25");
+assert.match(perso.body, />\* &#60;T&#62; à faire</);
+assert.deepEqual([0, 5, 10].map(p => Store.prioColor(p, S)), ["#0bb8da", "#840bda", "#da0b0b"]);
 const fini = Store.apply(l, { type: "update", id: l[0].id, completed: "2026-12-25" }, S)[0];
 assert.equal(fini.state, "done");
 assert.equal(Store.apply([fini], { type: "update", id: fini.id, state: "todo" }, S)[0].completed, "");
@@ -104,7 +107,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   drop(d.querySelector(".tm-list"), { "text/x-moz-message": ["m1"] });
   drop(d.querySelector(".tm-task"), { "text/x-moz-message": ["m1", "m2"] });
   assert.equal(tasks[0].mails.length, 2); assert.equal(tasks[0].folder, "imap://x/INBOX");
-  d.querySelector(".tm-line").click(); assert.ok(tasks[0].open);
+  d.querySelector(".tm-open").click(); assert.ok(tasks[0].open);
   assert.equal(d.querySelectorAll(".tm-swatch").length, 24);
   assert.equal(d.querySelector(".tm-badge").textContent, "5");
   assert.notEqual(d.querySelector(".tm-badge").style.backgroundColor, "");
@@ -116,7 +119,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   d.querySelector(".tm-task .tm-paint").click();
   assert.ok(!d.querySelector(".tm-mail-painted"));
 
-  d.querySelector(".tm-filter").click();
+  d.querySelector(".tm-line").click();
   assert.equal(openedViews.length, 1);
   assert.ok(term.match({ messageId: "m2" }, tasks[0].id)); assert.ok(!term.match({ messageId: "zz" }, tasks[0].id));
   assert.ok(!d.querySelector(".tm-wide").hidden);
@@ -159,7 +162,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.equal(win.gFolder.URI, "imap://x/Archive");
   assert.ok(!d.querySelector(".tm-person").checked);
   assert.ok(d.querySelector(".tm-banner").hidden);
-  d.querySelector(".tm-filter").click();
+  d.querySelector(".tm-line").click();
   assert.equal(openedViews.length, 5);
   d.querySelector(".tm-banner").click();
   assert.equal(filterApplied, null);
@@ -169,7 +172,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   // Variante Thunderbird qui ne rend pas visible la méthode privée du panneau.
   const nativeFolderPane = win.folderPane;
   delete win.folderPane;
-  d.querySelector(".tm-filter").click();
+  d.querySelector(".tm-line").click();
   assert.ok(d.querySelector(".tm-person").checked);
   d.querySelector(".tm-person").click();
   assert.ok(!d.querySelector(".tm-person").checked);
@@ -236,7 +239,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
     win.gViewWrapper = make162();
     win.gViewWrapper.openSynthetic(state.syntheticView);
   };
-  d.querySelector(".tm-filter").click();
+  d.querySelector(".tm-line").click();
   d.querySelector(".tm-person").click();
   assert.equal(nativeRestores, 2);
   assert.equal(defaultRestores, 0);
@@ -282,7 +285,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   win.gViewWrapper = makeNativeWrapper();
   // Rétablir le périmètre initial pour les tests existants.
   tasks = tasks.map(t => ({...t, scope:"linked"})); await api.show(tasks, S);
-  d.querySelector(".tm-filter").click();
+  d.querySelector(".tm-line").click();
   d.querySelector(".tm-banner").click(); assert.equal(filterApplied, null); assert.ok(d.querySelector(".tm-wide").hidden);
   assert.equal(column.textCallback({ messageId: "m1" }), "Sujet m1");
   const [state, prio] = d.querySelectorAll(".tm-field menulist");
@@ -293,9 +296,12 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   d.querySelector(".tm-collapse").click(); assert.ok(tasks.every(t => !t.open)); assert.equal(d.querySelectorAll(".tm-field").length, 0);
   tasks = tasks.map(t => ({ ...t, open: true })); api.show(tasks, S);
   d.querySelector(".tm-transfer").click(); assert.equal(last.type, "transfer");
+  const nb = tasks.length, neuf = d.querySelector(".tm-new"); d.querySelector(".tm-plus").click(); assert.equal(tasks.length, nb);
+  neuf.value = " Avec le plus "; d.querySelector(".tm-plus").click(); assert.equal(tasks.at(-1).title, "Avec le plus"); assert.equal(neuf.value, "");
+  api.show(tasks = tasks.slice(0, nb), S);
   d.querySelector(".tm-report").click(); assert.equal(last.type, "report");
   d.querySelector(".tm-mail button").click(); assert.equal(tasks[0].mails.length, 1);
-  d.querySelector(".tm-filter").click(); assert.ok(win.gViewWrapper.isSynthetic);
+  d.querySelector(".tm-line").click(); assert.ok(win.gViewWrapper.isSynthetic);
   d.querySelector(".tm-delete").click(); assert.ok(!win.gViewWrapper.isSynthetic); assert.equal(tasks.length, 0);
   timerFn(); assert.equal(d.querySelectorAll("#tm-panel").length, 1);
   assert.ok(d.querySelector("#tm-style").textContent.includes("#tm-panel"));
@@ -318,7 +324,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.equal(openedViews.length, startViews);
   assert.equal(tasks[0].scope, "person");
   assert.ok(option(0, "person").checked);
-  option(0, "filter").click();
+  option(0, "line").click();
   assert.ok(top("person").checked);
   assert.equal(openedViews.length, startViews + 1);
   const activeWrapper = win.gViewWrapper;
@@ -359,7 +365,7 @@ const pick = (list, value) => list.querySelector(`menuitem[value="${value}"]`)
   assert.equal(filterApplied, null);
   d.querySelector(".tm-collapse").click();
   assert.ok(tasks.every(t => !t.open));
-  cards()[0].querySelector(".tm-line").click();
+  cards()[0].querySelector(".tm-open").click();
   assert.equal(cards()[0].querySelectorAll('input[type="checkbox"]').length, 2);
   assert.equal(cards()[0].querySelectorAll(".tm-swatch").length, 24);
   console.log("TOUT OK");

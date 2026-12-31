@@ -9,12 +9,12 @@ Quittez complètement Thunderbird, puis relancez-le.
 Vérifiez que Thunderbird est en version 140 ou plus et que le module est activé. Vérifiez aussi que la liste des dossiers est affichée, puisque le panneau se trouve en dessous.
 
 **Une tâche a disparu.**
-Choisissez « Tous les dossiers » et « Tous états » dans les deux menus, puis videz « Filtrer les tâches ».
+Choisissez « Tous les dossiers » et « Tous états » dans les deux menus, puis videz « Rechercher une tâche ».
 
 **La liste des mails est presque vide.**
-Le filtre ✉ est sans doute actif. Cliquez sur le bandeau bleu du panneau pour tout réafficher.
+Le filtre d'une tâche est sans doute actif. Cliquez sur le bandeau bleu du panneau pour tout réafficher.
 
-**Le filtre ✉ montre moins de mails que le nombre indiqué.**
+**Le filtre d'une tâche montre moins de mails que le nombre indiqué.**
 Ouvrez la fiche de la tâche : les mails supprimés définitivement, ou rangés dans un dossier que Thunderbird n'a jamais ouvert, y sont sous « Introuvables ». Ouvrez une fois le dossier concerné : le mail revient au bout d'une minute environ.
 
 **Il manque des mails avec « Tous les correspondants ».**

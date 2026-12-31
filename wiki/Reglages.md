@@ -40,6 +40,8 @@ Vous pouvez choisir les destinataires, l'objet, l'en-tête, le pied et les état
 
 `{date}` donne la date du jour dans l'objet, l'en-tête et le pied.
 
+Si vous laissez le champ « Une tâche » tel quel, le rapport prend la présentation en couleurs du module. Si vous le modifiez, votre texte est utilisé à la place, dans le même encadré.
+
 ## Sauvegarde automatique
 
 Elle est désactivée tant que vous n'avez pas choisi de dossier. Voir [Sauvegarder](Donnees-et-sauvegarde.md#sauvegarder).

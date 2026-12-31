@@ -5,7 +5,7 @@
 ## Créer une tâche
 
 - **Depuis un mail** : glissez-le dans une zone vide du panneau. L'objet du mail devient le titre.
-- **Sans mail** : tapez un titre dans « Nouvelle tâche », puis appuyez sur Entrée.
+- **Sans mail** : tapez un titre dans le champ vert « Nouvelle tâche », puis appuyez sur Entrée ou sur **+**.
 
 La tâche est rattachée au dossier affiché à ce moment-là.
 
@@ -20,7 +20,7 @@ Chaque tâche tient sur une ligne, avec de gauche à droite : le nombre de mails
 
 ## Modifier une tâche
 
-Cliquez sur la ligne pour ouvrir la fiche, et cliquez de nouveau pour la refermer. Les modifications sont enregistrées toutes seules.
+Cliquez sur **✉** à gauche de la tâche pour ouvrir sa fiche, et cliquez de nouveau pour la refermer. Un clic sur le reste de la ligne [n'affiche que ses mails](Mails-et-conversations.md#nafficher-que-les-mails-de-la-tâche) ; si la tâche n'a aucun mail, il ouvre aussi la fiche. Les modifications sont enregistrées toutes seules.
 
 <img src="images/fiche-tache.png" alt="La fiche d'une tâche ouverte" width="290">
 
@@ -48,7 +48,7 @@ Deux menus et un champ de recherche se trouvent en haut du panneau.
 
 Le second menu filtre par état. « En cours » masque les tâches terminées.
 
-« Filtrer les tâches » cherche dans les titres, les descriptifs et les objets des mails liés.
+Le champ arrondi « Rechercher une tâche » cherche dans les titres, les descriptifs et les objets des mails liés.
 
 ## Tâches et dossiers
 
