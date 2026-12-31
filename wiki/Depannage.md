@@ -2,6 +2,9 @@
 
 [Retour à l'accueil](README.md)
 
+**L'installation ne se termine pas, sans message d'erreur.**
+Avant d'installer un module, Thunderbird interroge son site. Derrière un proxy qui ne répond pas, il attend sans fin. Dans *Paramètres*, *Général*, *Éditeur de configuration*, passez `extensions.getAddons.cache.enabled` à `false`, relancez Thunderbird, puis réinstallez le module. Ne supprimez pas l'ancienne version : ses tâches seraient effacées.
+
 **Les tâches ne se déplient plus, ou un nouveau bouton manque après une mise à jour.**
 Quittez complètement Thunderbird, puis relancez-le.
 
